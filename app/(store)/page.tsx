@@ -2,7 +2,6 @@ import { Hero } from "@/components/home/hero";
 import { CategoryTiles } from "@/components/home/category-tiles";
 import { FlashSaleSection } from "@/components/home/flash-sale-section";
 import { SectionHeading } from "@/components/home/section-heading";
-import Image from "next/image";
 import { TrustStrip } from "@/components/home/luxe/trust-strip";
 import { LuxeHeading } from "@/components/home/luxe/headings";
 import { NewArrivalsBanner } from "@/components/home/luxe/new-arrivals-banner";
@@ -53,8 +52,6 @@ export default async function HomePage() {
 
       {featured.length > 0 && (
         <section className="relative isolate mt-12 overflow-hidden py-12 lg:mt-16 lg:py-16">
-          <Image src="/home/marble.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover" />
-          <div className="absolute inset-0 -z-10 bg-white/35" />
           <div className="container">
             <LuxeHeading eyebrow="Most viewed" title="Curated Picks" />
             <NewArrivalsCarousel products={featured} variant="marble" />
@@ -66,8 +63,6 @@ export default async function HomePage() {
 
       {arrivals.length > 0 && (
         <section className="relative isolate overflow-hidden py-12 lg:py-16">
-          <Image src="/home/marble.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover" />
-          <div className="absolute inset-0 -z-10 bg-white/35" />
           <div className="container">
             <LuxeHeading eyebrow="Just in" title="Latest Pieces" />
             <NewArrivalsCarousel products={arrivals} variant="marble" />
@@ -77,7 +72,7 @@ export default async function HomePage() {
 
       <BrandGrid />
 
-      <section className="border-t border-gold/10 bg-ink-100 py-16 lg:py-24">
+      <section className="border-t border-gold/10 py-16 lg:py-24">
         <div className="container">
           <SectionHeading eyebrow="Trusted by collectors nationwide" title="Client Love" />
           <Reviews reviews={reviews} />

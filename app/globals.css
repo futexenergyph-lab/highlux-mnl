@@ -47,6 +47,20 @@
   ::selection { background: #e8d9b0; color: #141210; }
 }
 
+/* Storefront: the white marble as one fixed background behind every page (admin unaffected). */
+.luxe-bg { position: relative; isolation: isolate; }
+.luxe-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.3)), url("/home/marble-bg.jpg") center / cover no-repeat;
+  pointer-events: none;
+}
+/* Page and section titles in the italic serif of "Curated Picks". */
+.luxe-bg h1.font-serif,
+.luxe-bg h2.font-serif { font-style: italic; }
+
 @layer components {
   /* Gold metallic text for display headings */
   .text-gold-gradient {

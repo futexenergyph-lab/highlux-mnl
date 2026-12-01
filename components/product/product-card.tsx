@@ -20,7 +20,12 @@ export function StatusBadge({ status }: { status: Product["status"] }) {
   );
 }
 
+/** Shop/category/related grids use the same marble-style card as the homepage. */
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
+  return <MarbleCard product={product} priority={priority} />;
+}
+
+export function ClassicProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const img = product.images[0];
   const sold = product.status === "sold";
   // Group flash sale: the shop price stays hidden; only Was, Mine and Steal show.
@@ -75,7 +80,7 @@ export function MarbleCard({ product, priority = false }: { product: Product; pr
   const img = product.images[0];
   const sold = product.status === "sold";
   const group = !sold && product.groupSale ? product.groupSale : null;
-  const tag = sold ? "Sold" : product.flashSale || group ? "⚡ Flash sale" : product.compareAtPrice ? "Price drop" : product.featured ? "Featured" : null;
+  const tag = sold ? "Sold" : product.status === "reserved" ? "Reserved" : product.flashSale || group ? "⚡ Flash sale" : product.compareAtPrice ? "Price drop" : product.featured ? "Featured" : null;
   return (
     <Link href={productHref(product)} className="group block">
       <div className="relative aspect-[4/3.6] overflow-hidden rounded-[6px] bg-[#efe9df] shadow-[0_6px_18px_rgba(60,40,10,0.12)] ring-1 ring-[#d9c8a5]/60">

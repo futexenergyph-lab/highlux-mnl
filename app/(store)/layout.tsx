@@ -10,12 +10,14 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
   return (
     <CartProvider>
       <WishlistProvider>
+      <div className="luxe-bg">
       <AnnouncementBar />
       <Header />
       <main>{children}</main>
       <Footer />
       <MessengerButton />
       <MetaPixel />
+      </div>
       </WishlistProvider>
     </CartProvider>
   );
