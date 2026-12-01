@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
+import { CleanImage } from "@/components/product/clean-image";
 import { cn } from "@/lib/utils";
 
 const STEP_MS = 1100;
@@ -77,7 +77,7 @@ export function CardSlideshow({ images, title, priority, sold }: { images: { url
     >
       {slides.map((s, i) =>
         i === 0 || loaded ? (
-          <Image
+          <CleanImage
             key={s.url + i}
             src={s.url}
             alt={i === 0 ? s.alt || title : ""}

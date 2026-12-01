@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Image from "next/image";
+import { CleanImage } from "@/components/product/clean-image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { CategoryDef } from "@/lib/catalog";
@@ -44,7 +45,7 @@ export function CategoryTile({ category, slides, offset, wide }: { category: Cat
         <Image src={category.image} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover transition-transform duration-1000 ease-out group-hover:scale-110" unoptimized />
       ) : (
         slides.map((s, i) => (
-          <Image
+          <CleanImage
             key={s.slug}
             src={s.image}
             alt=""

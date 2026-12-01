@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import Image from "next/image";
+import { CleanImage } from "@/components/product/clean-image";
 import useEmblaCarousel from "embla-carousel-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, Expand, Play, X, ZoomIn, ZoomOut } from "lucide-react";
@@ -23,7 +23,7 @@ function HoverZoom({ src, alt, priority }: { src: string; alt: string; priority?
       }}
       onMouseLeave={() => setOrigin(null)}
     >
-      <Image
+      <CleanImage
         src={src}
         alt={alt}
         fill
@@ -77,7 +77,7 @@ export function ProductGallery({ images, videoUrl, title, sold }: { images: Prod
               className={cn("relative block h-16 w-16 overflow-hidden border transition-colors lg:h-[84px] lg:w-[84px]", i === index ? "border-gold" : "border-gold/15 opacity-70 hover:opacity-100")}
             >
               {s.kind === "image" ? (
-                <Image src={s.url} alt="" fill sizes="84px" unoptimized={isSvg(s.url)} className="object-cover" />
+                <CleanImage src={s.url} alt="" fill sizes="84px" unoptimized={isSvg(s.url)} className="object-cover" />
               ) : (
                 <span className="flex h-full w-full items-center justify-center bg-ink-50"><Play className="h-5 w-5 text-gold" /></span>
               )}
@@ -206,7 +206,7 @@ function Lightbox({ open, onOpenChange, slides, start, onIndex }: { open: boolea
                       onClick={(e) => toggleZoom(i, e)}
                     >
                       <div className={cn("relative", zoomed && i === index ? "h-[250%] w-[250%] cursor-zoom-out" : "h-full w-full cursor-zoom-in")}>
-                        <Image src={s.url} alt={s.alt} fill sizes="100vw" unoptimized={isSvg(s.url)} className="object-contain" />
+                        <CleanImage src={s.url} alt={s.alt} fill sizes="100vw" unoptimized={isSvg(s.url)} className="object-contain" />
                       </div>
                     </div>
                   ) : (
