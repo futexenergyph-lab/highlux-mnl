@@ -6,6 +6,7 @@ import { Check, Loader2, MoreVertical, Trash2 } from "lucide-react";
 import { deleteProductAction, setProductStatusAction } from "@/app/admin/products/actions";
 import { captionWithLink, copyText } from "@/lib/client/clipboard";
 import type { ProductStatus } from "@/lib/types";
+import { ProductHistoryDialog } from "./product-history";
 import { downloadBanner, downloadCover, downloadPhotos } from "./download-photos-button";
 
 export interface MenuProduct {
@@ -26,6 +27,7 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
   const [busy, setBusy] = React.useState(false);
   const [flash, setFlash] = React.useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [history, setHistory] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const done = (msg: string, ms = 2000) => {
     setFlash(msg);
@@ -80,6 +82,7 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
             )}
             {p.status !== "hidden" && <Dropdown.Item onSelect={() => setStatus("hidden")} className={itemCls}>Hide from site</Dropdown.Item>}
             <Dropdown.Item onSelect={() => window.open(`/${p.category}/${p.slug}`, "_blank", "noopener")} className={itemCls}>Preview site listing</Dropdown.Item>
+            <Dropdown.Item onSelect={() => setHistory(true)} className={itemCls}>Product history</Dropdown.Item>
             <Dropdown.Separator className="my-0.5 h-px bg-gold/15" />
             <Dropdown.Item
               disabled={!p.images.length}
@@ -155,6 +158,7 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
           </Dropdown.Content>
         </Dropdown.Portal>
       </Dropdown.Root>
+      {history && <ProductHistoryDialog id={p.id} title={p.title} onClose={() => setHistory(false)} />}
       {confirmDelete && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={() => !busy && setConfirmDelete(false)}>
           <div role="alertdialog" aria-modal="true" aria-labelledby={`del-${p.id}`} className="w-full max-w-sm border border-red-400/40 bg-ink p-5 shadow-luxe" onClick={(e) => e.stopPropagation()}>

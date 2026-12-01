@@ -1,4 +1,5 @@
 import "server-only";
+import { describeEdit, logProductEvent } from "@/lib/product-history";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { CATALOG_TAG } from "@/lib/data";
 import { productHref } from "@/lib/catalog";
@@ -26,6 +27,8 @@ export async function saveProduct(input: ProductInput, capital?: number | null) 
   const repo = await getAdminRepo();
   const before = input.id ? await repo.getProduct(input.id) : null;
   const saved = await repo.saveProduct(input);
+  // Product history: what changed in this edit (price, photos, name…).
+  if (before) await logProductEvent(saved.id, describeEdit(before, saved));
   refreshStorefront([saved, ...(before && before.slug !== saved.slug ? [before] : [])]);
   let capitalError: string | undefined;
   if (capital !== undefined) {

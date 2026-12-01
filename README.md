@@ -70,6 +70,7 @@ See `.env.example`. Variables are grouped by the phase that first needs them.
    - `20261113000020_flash_sale_restore.sql`: deleted flash sales go to a Deleted tab and can be restored
    - `20261113000021_flash_views.sql`: link-open counter per flash sale piece
    - `20261117000022_mens.sql`: Mens tick on products (shows them for "mens" searches)
+   - `20261201000023_product_history.sql`: product history log (⋮ → Product history)
 4. Make yourself an admin after signing up:
    ```sql
    update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'you@example.com');

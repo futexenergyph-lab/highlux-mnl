@@ -4,6 +4,7 @@ import { z } from "zod";
 import { assertStaff } from "@/lib/admin/auth";
 import { AdminError, getAdminRepo } from "@/lib/admin/repo";
 import { refreshStorefront, saveProduct } from "@/lib/admin/service";
+import { logProductEvent, productHistory, statusText } from "@/lib/product-history";
 import { CATEGORIES } from "@/lib/catalog";
 import { CONDITION_LABELS, INCLUSION_OPTIONS, type CategorySlug, type ConditionGrade } from "@/lib/types";
 
@@ -69,11 +70,13 @@ export async function saveProductAction(payload: ProductPayload): Promise<SaveRe
 export async function setProductStatusAction(id: string, status: "available" | "reserved" | "sold" | "hidden") {
   await assertStaff();
   const repo = await getAdminRepo();
+  const before = await repo.getProduct(id);
   try {
     await repo.setProductStatus(id, status);
   } catch (e) {
     return { error: e instanceof AdminError ? e.message : "Couldn't update status." };
   }
+  if (before && before.status !== status) await logProductEvent(id, statusText(before.status, status));
   const p = await repo.getProduct(id);
   refreshStorefront(p ? [p] : []);
   return { ok: true };
@@ -103,4 +106,12 @@ export async function deleteProductAction(id: string) {
   }
   refreshStorefront(p ? [p] : []);
   return { ok: true };
+}
+
+/** ⋮ → Product history: the piece's timeline (edits, status, bidding, flash sales, sales), newest first. */
+export async function productHistoryAction(id: string) {
+  await assertStaff();
+  const p = await (await getAdminRepo()).getProduct(id);
+  if (!p) return { error: "This piece no longer exists." };
+  return { entries: await productHistory(p) };
 }
