@@ -7,10 +7,11 @@ const ITEMS = [
   { Icon: Gem, title: "Curated", sub: "Luxury Items" },
 ];
 
-/** Dark strip of the four promises with gold icons (under the homepage banner). */
+/** Dark strip of the four promises with gold icons (under the homepage banner, computers only). */
 export function TrustStrip() {
   return (
-    <div className="border-y border-[#c9a24a]/25 bg-[#0d0b09]">
+    // Computers only: the phone banner artwork already shows these promises.
+    <div className="hidden border-y border-[#c9a24a]/25 bg-[#0d0b09] lg:block">
       <ul className="container grid grid-cols-2 gap-y-5 py-5 lg:grid-cols-4 lg:py-7">
         {ITEMS.map(({ Icon, title, sub, note }, i) => (
           <li key={title} className={`flex items-center justify-center gap-3 px-2 ${i > 0 ? "lg:border-l lg:border-[#c9a24a]/30" : ""}`}>
