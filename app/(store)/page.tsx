@@ -1,4 +1,3 @@
-import { TrustBar } from "@/components/home/trust-bar";
 import { Hero } from "@/components/home/hero";
 import { CategoryTiles } from "@/components/home/category-tiles";
 import { FlashSaleSection } from "@/components/home/flash-sale-section";
@@ -44,10 +43,7 @@ export default async function HomePage() {
         ]}
       />
       <Hero content={content} />
-      {/* Large screens show the promises inside the banner artwork. */}
-      <div className="lg:hidden">
-        <TrustBar />
-      </div>
+      {/* The banner artwork already shows the promises, so the trust bar isn't repeated under it. */}
       <FlashSaleSection />
       <CategoryTiles slides={slides} />
 
