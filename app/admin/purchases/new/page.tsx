@@ -11,7 +11,8 @@ export default async function ManualPurchasePage({ searchParams }: { searchParam
   const repo = await getAdminRepo();
   const [products, costs] = await Promise.all([repo.listProducts(), repo.productCosts()]);
   const items = products
-    .filter((p) => p.status === "available")
+    // Reserved pieces too (e.g. held for a buyer who then paid): saving frees the hold and records the sale.
+    .filter((p) => p.status === "available" || p.status === "reserved")
     .sort((a, b) => a.title.localeCompare(b.title))
     .map((p) => ({ id: p.id, label: p.title, price: p.price, image: p.images[0]?.url ?? null, capital: costs.get(p.id) ?? null }));
   return (

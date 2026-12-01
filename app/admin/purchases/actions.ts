@@ -64,6 +64,16 @@ export async function createManualPurchase(_prev: ManualState, form: FormData): 
   const repo = await getOrderRepo();
   const [product] = await repo.getCheckoutProducts([v.productId]);
   if (!product) return { error: "That item wasn't found.", field: "productId" };
+  // A reserved piece (held for a buyer) is freed first so its sale can be recorded.
+  // Pieces held by a website order can't be: setProductStatus refuses those with a clear message.
+  const wasReserved = product.status === "reserved";
+  if (wasReserved) {
+    try {
+      await (await getAdminRepo()).setProductStatus(product.id, "available");
+    } catch (e) {
+      return { error: e instanceof AdminError ? e.message : "Couldn't free this reserved piece. Try again.", field: "productId" };
+    }
+  }
 
   let orderNumber: string;
   let capitalSaved = true;
@@ -98,6 +108,8 @@ export async function createManualPurchase(_prev: ManualState, form: FormData): 
     }
     orderNumber = order.orderNumber;
   } catch (e) {
+    // Nothing was recorded: put the piece back on hold.
+    if (wasReserved) await (await getAdminRepo()).setProductStatus(product.id, "reserved").catch(() => {});
     if (e instanceof OrderError && (e.code === "ITEM_UNAVAILABLE" || e.code === "PRICE_CHANGED")) return { error: "That item is no longer available (reserved or sold). Refresh and choose again.", field: "productId" };
     console.error("manual purchase failed", e);
     return { error: "Couldn't save the purchase. Please try again." };

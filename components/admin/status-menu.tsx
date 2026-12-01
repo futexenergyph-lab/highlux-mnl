@@ -74,7 +74,9 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
             {p.status === "available" && (
               <Dropdown.Item onSelect={() => router.push(`/admin/purchases/new?product=${p.id}`)} className={itemCls}>Mark as sold – Record Sale</Dropdown.Item>
             )}
-            {p.status === "reserved" && <Dropdown.Item onSelect={() => setStatus("sold")} className={itemCls}>Mark sold</Dropdown.Item>}
+            {p.status === "reserved" && (
+              <Dropdown.Item onSelect={() => router.push(`/admin/purchases/new?product=${p.id}`)} className={itemCls}>Mark as sold – Record Sale</Dropdown.Item>
+            )}
             {p.status !== "hidden" && <Dropdown.Item onSelect={() => setStatus("hidden")} className={itemCls}>Hide from site</Dropdown.Item>}
             <Dropdown.Item onSelect={() => window.open(`/${p.category}/${p.slug}`, "_blank", "noopener")} className={itemCls}>Preview site listing</Dropdown.Item>
             <Dropdown.Separator className="my-1 h-px bg-gold/15" />
