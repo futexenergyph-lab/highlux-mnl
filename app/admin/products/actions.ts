@@ -66,7 +66,7 @@ export async function saveProductAction(payload: ProductPayload): Promise<SaveRe
   }
 }
 
-export async function setProductStatusAction(id: string, status: "available" | "sold" | "hidden") {
+export async function setProductStatusAction(id: string, status: "available" | "reserved" | "sold" | "hidden") {
   await assertStaff();
   const repo = await getAdminRepo();
   try {

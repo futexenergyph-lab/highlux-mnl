@@ -18,7 +18,7 @@ export interface MenuProduct {
   images: { url: string }[];
 }
 
-const itemCls = "cursor-pointer px-4 py-2 text-sm text-cream outline-none data-[highlighted]:bg-gold/10 data-[highlighted]:text-gold-light data-[disabled]:cursor-default data-[disabled]:opacity-40";
+const itemCls = "cursor-pointer px-3 py-1.5 text-[0.8rem] leading-snug text-cream outline-none data-[highlighted]:bg-gold/10 data-[highlighted]:text-gold-light data-[disabled]:cursor-default data-[disabled]:opacity-40";
 
 /** Quick actions from the product list. "Mark sold" on an available piece opens Manual purchase with it chosen. */
 export function StatusMenu({ product: p }: { product: MenuProduct }) {
@@ -44,7 +44,7 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
     }
     setBusy(false);
   };
-  const setStatus = async (to: "available" | "sold" | "hidden") => {
+  const setStatus = async (to: "available" | "reserved" | "sold" | "hidden") => {
     setBusy(true);
     const res = await setProductStatusAction(p.id, to);
     setBusy(false);
@@ -69,17 +69,18 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreVertical className="h-4 w-4" />}
         </Dropdown.Trigger>
         <Dropdown.Portal>
-          <Dropdown.Content align="end" className="z-50 min-w-56 border border-gold/25 bg-ink py-1 shadow-luxe">
+          <Dropdown.Content align="end" sideOffset={4} collisionPadding={8} className="z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto border border-gold/25 bg-ink py-1 shadow-luxe">
             {p.status !== "available" && <Dropdown.Item onSelect={() => setStatus("available")} className={itemCls}>Mark available</Dropdown.Item>}
             {p.status === "available" && (
               <Dropdown.Item onSelect={() => router.push(`/admin/purchases/new?product=${p.id}`)} className={itemCls}>Mark as sold – Record Sale</Dropdown.Item>
             )}
+            {p.status === "available" && <Dropdown.Item onSelect={() => setStatus("reserved")} className={itemCls}>Reserve</Dropdown.Item>}
             {p.status === "reserved" && (
               <Dropdown.Item onSelect={() => router.push(`/admin/purchases/new?product=${p.id}`)} className={itemCls}>Mark as sold – Record Sale</Dropdown.Item>
             )}
             {p.status !== "hidden" && <Dropdown.Item onSelect={() => setStatus("hidden")} className={itemCls}>Hide from site</Dropdown.Item>}
             <Dropdown.Item onSelect={() => window.open(`/${p.category}/${p.slug}`, "_blank", "noopener")} className={itemCls}>Preview site listing</Dropdown.Item>
-            <Dropdown.Separator className="my-1 h-px bg-gold/15" />
+            <Dropdown.Separator className="my-0.5 h-px bg-gold/15" />
             <Dropdown.Item
               disabled={!p.images.length}
               onSelect={() =>
@@ -89,7 +90,7 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
               }
               className={itemCls}
             >
-              Download listing image cover w/o watermark
+              Download cover (no watermark)
             </Dropdown.Item>
             <Dropdown.Item
               disabled={!p.images.length}
@@ -100,26 +101,26 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
               }
               className={itemCls}
             >
-              Download all photos w/o watermark ({p.images.length})
+              All photos – no watermark ({p.images.length})
             </Dropdown.Item>
             <Dropdown.Item
               disabled={!p.images.length}
               onSelect={() => run("Photos saved", "Couldn't download the photos — try again.", () => downloadPhotos(p.images, p.slug))}
               className={itemCls}
             >
-              Download all photos with watermark ({p.images.length})
+              All photos – with watermark ({p.images.length})
             </Dropdown.Item>
-            <Dropdown.Separator className="my-1 h-px bg-gold/15" />
+            <Dropdown.Separator className="my-0.5 h-px bg-gold/15" />
             {(["was", "sale"] as const).map((type) => (
               <Dropdown.Item
                 key={type}
                 onSelect={() => run("Banner saved", "Couldn't make the banner — try again.", () => downloadBanner(p.id, p.slug, type))}
                 className={itemCls}
               >
-                {type === "was" ? "Download banner + Was Price" : "Download banner + Sale Price"}
+                {type === "was" ? "Banner + Was Price" : "Banner + Sale Price"}
               </Dropdown.Item>
             ))}
-            <Dropdown.Separator className="my-1 h-px bg-gold/15" />
+            <Dropdown.Separator className="my-0.5 h-px bg-gold/15" />
             <Dropdown.Item
               onSelect={async () => {
                 await copyText(captionWithLink(`/${p.category}/${p.slug}`));
@@ -147,7 +148,7 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
             >
               Copy description + link (Regular)
             </Dropdown.Item>
-            <Dropdown.Separator className="my-1 h-px bg-gold/15" />
+            <Dropdown.Separator className="my-0.5 h-px bg-gold/15" />
             <Dropdown.Item onSelect={() => setConfirmDelete(true)} className={`${itemCls} !text-red-400 data-[highlighted]:bg-red-500/10`}>
               Delete listing
             </Dropdown.Item>
