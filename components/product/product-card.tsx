@@ -69,3 +69,37 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     </Link>
   );
 }
+
+/** Cream card for the marble "Curated Picks" row: rounded photo, dark tag, white heart, gold brand. */
+export function MarbleCard({ product, priority = false }: { product: Product; priority?: boolean }) {
+  const img = product.images[0];
+  const sold = product.status === "sold";
+  const group = !sold && product.groupSale ? product.groupSale : null;
+  const tag = sold ? "Sold" : product.flashSale || group ? "⚡ Flash sale" : product.compareAtPrice ? "Price drop" : product.featured ? "Featured" : null;
+  return (
+    <Link href={productHref(product)} className="group block">
+      <div className="relative aspect-[4/3.6] overflow-hidden rounded-[6px] bg-[#efe9df] shadow-[0_6px_18px_rgba(60,40,10,0.12)] ring-1 ring-[#d9c8a5]/60">
+        {img && <CardSlideshow images={product.images} title={product.title} priority={priority} sold={sold} />}
+        {tag && (
+          <span className="absolute left-2.5 top-2.5 z-10 rounded-[3px] bg-[#2a1d12] px-2 py-1 font-sans text-[0.55rem] font-bold uppercase tracking-[0.12em] text-[#f3e2a9] sm:left-3 sm:top-3 sm:text-[0.6rem]">
+            {tag}
+          </span>
+        )}
+        <WishlistButton productId={product.id} className="absolute bottom-2.5 right-2.5 z-10 h-8 w-8 rounded-[4px] bg-white text-[#1c1a17] shadow-sm hover:bg-white sm:bottom-3 sm:right-3 sm:h-9 sm:w-9" />
+      </div>
+      <div className="mt-3 space-y-0.5 text-center sm:mt-4 sm:space-y-1">
+        <p className="truncate font-sans text-[0.62rem] font-bold uppercase tracking-[0.2em] text-[#9a7a35] sm:text-[0.7rem]">{product.brand}</p>
+        <h3 className="line-clamp-2 min-h-[2.5em] font-serif text-[0.92rem] leading-tight text-[#1c1a17] sm:min-h-0 sm:truncate sm:text-[1.05rem]">{product.model}</h3>
+        <p className="truncate font-sans text-[0.56rem] uppercase tracking-[0.12em] text-[#a3824a] sm:text-[0.66rem]">{CONDITION_LABELS[product.condition]} condition</p>
+        {group ? (
+          <p className="font-sans text-sm font-bold text-[#1c1a17] sm:text-base"><span className="mr-1 text-[0.6rem] uppercase tracking-[0.14em] text-[#9a7a35]">Mine</span>{formatPHP(group.mine)}</p>
+        ) : (
+          <p className="font-sans text-sm sm:text-base">
+            <span className={cn("font-bold", sold ? "text-[#8f8676] line-through" : "text-[#1c1a17]")}>{formatPHP(product.price)}</span>
+            {product.compareAtPrice && !sold && <span className="ml-1.5 text-[0.72rem] text-[#8f8676] line-through sm:ml-2 sm:text-xs">{formatPHP(product.compareAtPrice)}</span>}
+          </p>
+        )}
+      </div>
+    </Link>
+  );
+}

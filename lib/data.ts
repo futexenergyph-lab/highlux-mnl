@@ -149,6 +149,15 @@ export const getFeatured = cache(async (limit = 10): Promise<Product[]> => {
   return catalog.filter((p) => p.featured && p.status !== "sold").sort(compareProducts("newest")).slice(0, limit);
 });
 
+/** Available pieces with the most shop page views, for the homepage "Curated Picks" row. */
+export const getMostViewed = cache(async (limit = 12): Promise<Product[]> => {
+  const catalog = await getCatalog();
+  return catalog
+    .filter((p) => p.status === "available")
+    .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
+});
+
 export interface TileSlide { slug: string; title: string; brand: string; price: number; image: string; reserved: boolean }
 
 /** Newest pieces with a photo in each category, for the homepage category tiles. Sold pieces are skipped. */
