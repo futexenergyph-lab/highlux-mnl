@@ -15,7 +15,7 @@ const g = globalThis as unknown as { __highluxConsignments?: Consignment[]; __hi
 const consignments = (): Consignment[] => (g.__highluxConsignments ??= []);
 const costs = () => (g.__highluxCosts ??= new Map());
 
-const strip = ({ reservedSession: _a, reservedUntil: _b, soldAt: _c, ...p }: ReturnType<typeof memoryStore>["products"][number]): Product => p;
+const strip = ({ reservedSession: _a, reservedUntil: _b, ...p }: ReturnType<typeof memoryStore>["products"][number]): Product => p;
 
 /** Demo-mode admin data (mirrors the Supabase implementation and SQL functions). */
 export class MemoryAdminRepo implements AdminRepo {

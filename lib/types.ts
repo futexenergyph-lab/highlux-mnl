@@ -95,6 +95,8 @@ export interface Product {
   featured: boolean;
   /** Ticked in admin's Mens tab: shows up when customers search "mens". */
   forMen?: boolean;
+  /** When it was sold (admin only; older sold pieces fall back to their last update). */
+  soldAt?: string | null;
   /** Shop page views (for the "Most Viewed" sort). */
   viewCount?: number;
   createdAt: string;

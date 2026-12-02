@@ -14,6 +14,7 @@ import { formatPHP } from "@/lib/utils";
 import { Badge, PageHeader, Tabs, btnGold, fmtDate, inputCls } from "@/components/admin/ui";
 import { StatusMenu } from "@/components/admin/status-menu";
 import { SortSelect } from "./sort-select";
+import { SoldDateFilter } from "./sold-date-filter";
 import { BulkBanners } from "./bulk-banners";
 import { MensList } from "./mens-list";
 import { PRODUCT_SORTS } from "./sorts";
@@ -24,7 +25,7 @@ export const metadata = { title: "Products" };
 
 const TONE = { available: "green", reserved: "gold", sold: "muted", hidden: "red" } as const;
 
-export default async function ProductsPage({ searchParams }: { searchParams: { status?: string; q?: string; category?: string; sort?: string } }) {
+export default async function ProductsPage({ searchParams }: { searchParams: { status?: string; q?: string; category?: string; sort?: string; soldFrom?: string; soldTo?: string } }) {
   await requireStaff("/admin/products");
   const [all, views, auctions, windows] = await Promise.all([
     (async () => (await getAdminRepo()).listProducts())(),
@@ -59,9 +60,16 @@ export default async function ProductsPage({ searchParams }: { searchParams: { s
     : sort === "views_asc" ? (views.get(a.id) ?? 0) - (views.get(b.id) ?? 0) || b.createdAt.localeCompare(a.createdAt)
     : sort === "oldest" ? a.createdAt.localeCompare(b.createdAt)
     : b.createdAt.localeCompare(a.createdAt);
+  // Sold tab: sold-date range (Manila days), newest sale first unless another sort is picked.
+  const isDay = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
+  const soldFrom = isDay(searchParams.soldFrom);
+  const soldTo = isDay(searchParams.soldTo);
+  const soldDay = (p: Product) => (p.soldAt ? new Date(p.soldAt).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }) : "");
+  const inSoldRange = (p: Product) => status !== "sold" || ((!soldFrom || (soldDay(p) && soldDay(p) >= soldFrom)) && (!soldTo || (soldDay(p) && soldDay(p) <= soldTo)));
   const list = all
-    .filter((p) => inTab(p, status) && (!searchParams.category || p.category === searchParams.category) && (!q || matchesQuery(p, q)))
-    .sort(compare);
+    .filter((p) => inTab(p, status) && inSoldRange(p) && (!searchParams.category || p.category === searchParams.category) && (!q || matchesQuery(p, q)))
+    .sort(status === "sold" && sort === "newest" ? (a, b) => (b.soldAt ?? "").localeCompare(a.soldAt ?? "") : status === "sold" && sort === "oldest" ? (a, b) => (a.soldAt ?? "").localeCompare(b.soldAt ?? "") : compare);
+  const soldTotal = status === "sold" ? list.reduce((s, p) => s + p.price, 0) : 0;
   // Duplicates: groups of the same model (not sold), narrowed by the search and category like the other tabs.
   const groups = duplicateGroups(all);
   const shownGroups = groups.filter((g) => g.items.some((p) => (!searchParams.category || p.category === searchParams.category) && (!q || matchesQuery(p, q))));
@@ -90,7 +98,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: { s
         <span className={`block text-sm text-cream hover:text-gold-light ${big ? "line-clamp-2" : "truncate"}`}>{p.title}</span>
         {big && <span className="block text-sm tabular-nums text-gold-light">{formatPHP(p.price)}</span>}
         {!big && <span className="block text-sm tabular-nums text-gold-light sm:hidden">{formatPHP(p.price)}</span>}
-        <span className="block text-xs text-cream-dim">{CONDITION_LABELS[p.condition]} · {p.images.length} photo{p.images.length === 1 ? "" : "s"} · added {fmtDate(p.createdAt)}</span>
+        <span className="block text-xs text-cream-dim">{CONDITION_LABELS[p.condition]} · {p.images.length} photo{p.images.length === 1 ? "" : "s"} · {p.status === "sold" && p.soldAt ? <span className="text-gold-light">sold {fmtDate(p.soldAt)}</span> : <>added {fmtDate(p.createdAt)}</>}</span>
         <span className="mt-0.5 flex items-center gap-1 text-xs tabular-nums text-gold-light/80"><Eye className="h-3.5 w-3.5" /> {(views.get(p.id) ?? 0).toLocaleString("en-PH")} view{views.get(p.id) === 1 ? "" : "s"}</span>
         {big && <span className="mt-1.5 block">{badge(p)}</span>}
       </Link>
@@ -113,6 +121,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: { s
       <form className="mb-5 flex flex-col gap-2 sm:flex-row">
         <input type="hidden" name="status" value={status} />
         {sort !== "newest" && <input type="hidden" name="sort" value={sort} />}
+        {status === "sold" && soldFrom && <input type="hidden" name="soldFrom" value={soldFrom} />}
+        {status === "sold" && soldTo && <input type="hidden" name="soldTo" value={soldTo} />}
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cream-dim" />
           <input name="q" defaultValue={q} placeholder="Search brand, model…" className={`${inputCls} pl-9`} />
@@ -124,6 +134,14 @@ export default async function ProductsPage({ searchParams }: { searchParams: { s
         <button className="h-10 border border-gold/40 px-4 text-xs uppercase tracking-wider text-cream hover:border-gold">Filter</button>
       </form>
       {status !== "duplicates" && <SortSelect value={sort} />}
+      {status === "sold" && (
+        <>
+          <SoldDateFilter from={soldFrom} to={soldTo} />
+          <p className="-mt-2 mb-4 text-sm text-cream">
+            <span className="font-bold">{list.length}</span> sold{(soldFrom || soldTo) && <> · {soldFrom ? fmtDate(`${soldFrom}T12:00:00+08:00`) : "start"} – {soldTo ? fmtDate(`${soldTo}T12:00:00+08:00`) : "today"}</>} · listed value <span className="font-bold text-gold-light">{formatPHP(soldTotal)}</span>
+          </p>
+        </>
+      )}
 
       {status === "mens" ? (
         <MensList key={`${q}|${searchParams.category ?? ""}`} items={mensItems} />

@@ -48,6 +48,7 @@ export function mapProduct(row: any): Product {
     status: effectiveStatus(row.status, row.reserved_until),
     featured: row.featured,
     forMen: !!row.for_men,
+    soldAt: row.sold_at ?? (row.status === "sold" ? row.updated_at ?? null : null),
     viewCount: Number(row.view_count ?? 0),
     createdAt: row.created_at,
   };
