@@ -11,7 +11,7 @@ import { formatPHP } from "@/lib/utils";
 
 /** Share card: photo left, brand / title / price / condition right, in the site's gold-on-black style. */
 /** `auction` swaps the price for the was price and adds the Item # line (manual live auctions). */
-export async function renderProductCard(category: string, slug: string, auction?: { itemNumber: number | null; manual?: boolean }, regular = false) {
+export async function renderProductCard(category: string, slug: string, auction?: { itemNumber: number | null; manual?: boolean; startingBid?: number }, regular = false) {
   const params = { category, slug };
   const p = await (regular ? getBaseProduct : getProduct)(params.category as CategorySlug, params.slug);
   const fonts = await ogFonts();
@@ -36,13 +36,26 @@ export async function renderProductCard(category: string, slug: string, auction?
             <div style={{ marginTop: 18, fontFamily: "Playfair", fontSize: p && p.title.length > 40 ? 46 : 54, lineHeight: 1.15, color: CREAM }}>{p?.model ?? "Pre-loved luxury"}</div>
             {p && <div style={{ marginTop: 18, fontSize: 22, color: "#c9bfa9" }}>{`${CONDITION_LABELS[p.condition]} condition · 100% authentic`}</div>}
             {auction && <div style={{ marginTop: 14, fontSize: 22, color: GOLD_LIGHT }}>{`${auction.manual === false ? "Live Auction" : "Manual Live Auction"}${auction.itemNumber != null ? ` | Item #${auction.itemNumber}` : ""}`}</div>}
-            <div style={{ marginTop: 22, display: "flex", alignItems: "center" }}>
-              <img src={seal} width={40} height={40} alt="" />
-              <div style={{ marginLeft: 12, fontSize: 22, color: CREAM }}>Authenticity Guarantee</div>
-            </div>
+            {/* Bidding previews drop this line so the big starting bid has room. */}
+            {auction?.startingBid == null && (
+              <div style={{ marginTop: 22, display: "flex", alignItems: "center" }}>
+                <img src={seal} width={40} height={40} alt="" />
+                <div style={{ marginLeft: 12, fontSize: 22, color: CREAM }}>Authenticity Guarantee</div>
+              </div>
+            )}
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            {p && auction && (
+            {p && auction && auction.startingBid != null && (
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: 5, color: GOLD }}>STARTING BID</div>
+                <div style={{ marginTop: 2, fontSize: 84, lineHeight: 1.05, color: GOLD_LIGHT }}>{formatPHP(auction.startingBid)}</div>
+                <div style={{ marginTop: 10, display: "flex", alignItems: "baseline" }}>
+                  <div style={{ fontSize: 17, letterSpacing: 3, color: "#8f8676" }}>WAS PRICE</div>
+                  <div style={{ marginLeft: 12, fontSize: 28, color: "#8f8676", textDecoration: "line-through" }}>{formatPHP(p.compareAtPrice ?? p.price)}</div>
+                </div>
+              </div>
+            )}
+            {p && auction && auction.startingBid == null && (
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <div style={{ fontSize: 18, letterSpacing: 4, color: GOLD }}>WAS PRICE</div>
                 <div style={{ marginTop: 6, fontSize: 50, color: CREAM }}>{formatPHP(p.compareAtPrice ?? p.price)}</div>

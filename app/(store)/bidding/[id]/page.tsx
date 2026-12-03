@@ -23,11 +23,11 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   const images = [{ url: `/api/og/bidding/${params.id}`, width: 1200, height: 630, alt: r.product.title }];
   if (r.manual) {
     const title = `${r.product.title} · Manual Live Auction | Item #${r.manual.itemNumber ?? ""}`;
-    const description = `This item is in Manual Live Auction | Item #${r.manual.itemNumber ?? ""}. Was price ${formatPHP(r.product.compareAtPrice ?? r.product.price)}. 100% authentic.`;
+    const description = `This item is in Manual Live Auction | Item #${r.manual.itemNumber ?? ""}. Starting bid ${formatPHP(r.auction.startingBid)}. Was price ${formatPHP(r.product.compareAtPrice ?? r.product.price)}. 100% authentic.`;
     return { title, description, openGraph: { title, description, images, type: "website" }, twitter: { card: "summary_large_image", title, description, images } };
   }
   const title = `${r.product.title} · Live Auction`;
-  const description = `Live auction. Was price ${formatPHP(r.product.compareAtPrice ?? r.product.price)}. 100% authentic.`;
+  const description = `Live auction. Starting bid ${formatPHP(r.auction.startingBid)}. Was price ${formatPHP(r.product.compareAtPrice ?? r.product.price)}. 100% authentic.`;
   return { title, description, openGraph: { title, description, images, type: "website" }, twitter: { card: "summary_large_image", title, description, images } };
 }
 
