@@ -50,8 +50,8 @@ export async function renderProductCard(category: string, slug: string, auction?
                 <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: 5, color: GOLD }}>STARTING BID</div>
                 <div style={{ marginTop: 2, fontSize: 84, lineHeight: 1.05, color: GOLD_LIGHT }}>{formatPHP(auction.startingBid)}</div>
                 <div style={{ marginTop: 10, display: "flex", alignItems: "baseline" }}>
-                  <div style={{ fontSize: 17, letterSpacing: 3, color: "#8f8676" }}>WAS PRICE</div>
-                  <div style={{ marginLeft: 12, fontSize: 28, color: "#8f8676", textDecoration: "line-through" }}>{formatPHP(p.compareAtPrice ?? p.price)}</div>
+                  <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: 3, color: "#e5484d" }}>WAS PRICE</div>
+                  <div style={{ marginLeft: 12, fontSize: 30, fontWeight: 700, color: "#e5484d", textDecoration: "line-through" }}>{formatPHP(p.compareAtPrice ?? p.price)}</div>
                 </div>
               </div>
             )}
