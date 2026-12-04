@@ -37,7 +37,7 @@ function facebookEventPost(title: string, startsAt: string, endsAt: string) {
   ].join("\n");
 }
 
-export function FlashMenu({ id, title, pieces, deleted = false, schedule }: { id: string; title: string; pieces: number; deleted?: boolean; schedule?: { startsAt: string; endsAt: string } }) {
+export function FlashMenu({ id, title, pieces, deleted = false, schedule, rangePost }: { id: string; title: string; pieces: number; deleted?: boolean; schedule?: { startsAt: string; endsAt: string }; rangePost?: string }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
   const [confirm, setConfirm] = React.useState(false);
@@ -83,6 +83,19 @@ export function FlashMenu({ id, title, pieces, deleted = false, schedule }: { id
                     className={itemCls}
                   >
                     Share event listing (Facebook)
+                  </Dropdown.Item>
+                )}
+                {rangePost && (
+                  <Dropdown.Item
+                    onSelect={async () => {
+                      fetch(`/flash-sale?event=${id}`).catch(() => {}); // warm the page so link previews load fast
+                      await copyText(rangePost.replaceAll("{ORIGIN}", window.location.origin));
+                      setFlash("Sale post copied");
+                      setTimeout(() => setFlash(null), 2200);
+                    }}
+                    className={itemCls}
+                  >
+                    Share price range sale post
                   </Dropdown.Item>
                 )}
               </>

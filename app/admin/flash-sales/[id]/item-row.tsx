@@ -13,7 +13,7 @@ const itemCls = "cursor-pointer px-4 py-2.5 text-sm text-cream outline-none data
 const digits = (v: string) => v.replace(/[^\d.]/g, "");
 
 /** Prices of one piece in a flash sale, with ⋮ → Edit prices / Remove. */
-export function ItemControls({ share, facebook, saleProductId, eventId, itemId, title, salePrice, stealPrice = null, current, was, group = false }: { saleProductId?: string; share?: { path: string; text: string }; facebook?: { productId: string; slug: string; path: string; text: string }; eventId: string; itemId: string; title: string; salePrice: number; stealPrice?: number | null; current: number; was: number; group?: boolean }) {
+export function ItemControls({ share, salePost, facebook, saleProductId, eventId, itemId, title, salePrice, stealPrice = null, current, was, group = false }: { saleProductId?: string; share?: { path: string; text: string }; salePost?: { path: string; text: string }; facebook?: { productId: string; slug: string; path: string; text: string }; eventId: string; itemId: string; title: string; salePrice: number; stealPrice?: number | null; current: number; was: number; group?: boolean }) {
   const router = useRouter();
   const [mode, setMode] = React.useState<"edit" | "remove" | null>(null);
   const [value, setValue] = React.useState(String(salePrice));
@@ -28,7 +28,7 @@ export function ItemControls({ share, facebook, saleProductId, eventId, itemId, 
   const copyPost = async (post: { path: string; text: string } | undefined, msg: string) => {
     if (!post) return;
     fetch(post.path).catch(() => {}); // warm the page so the link preview loads fast
-    await copyText(post.text.replace("{LINK}", `${window.location.origin}${post.path}`));
+    await copyText(post.text.replace("{LINK}", `${window.location.origin}${post.path}`).replaceAll("{ORIGIN}", window.location.origin));
     flashMsg(msg);
   };
   const sharePost = () => copyPost(share, "Post copied");
@@ -111,6 +111,7 @@ export function ItemControls({ share, facebook, saleProductId, eventId, itemId, 
                 <Dropdown.Separator className="my-1 h-px bg-gold/15" />
               </>
             )}
+            {salePost && <Dropdown.Item onSelect={() => copyPost(salePost, "Sale post copied")} className={itemCls}>Share sale post (price range)</Dropdown.Item>}
             {share && <Dropdown.Item onSelect={sharePost} className={itemCls}>Share product link for posting</Dropdown.Item>}
             {facebook && (
               <>

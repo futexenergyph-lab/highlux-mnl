@@ -3,6 +3,9 @@ import { Plus, Tags, Users, Zap } from "lucide-react";
 import { requireStaff } from "@/lib/admin/auth";
 import { FlashMenu } from "./flash-menu";
 import { getFlashRepo } from "@/lib/flash/repo";
+import { getAdminRepo } from "@/lib/admin/repo";
+import { rangeEventPost } from "@/lib/flash/posts";
+import { CONDITION_LABELS } from "@/lib/types";
 import { FLASH_KIND_SHORT, FLASH_LABEL, FLASH_TONE, flashPhase, type FlashPhase } from "@/lib/flash/types";
 import { Badge, PageHeader, Tabs, btnGold, btnOutline, fmtDateTime } from "@/components/admin/ui";
 
@@ -12,7 +15,22 @@ export const dynamic = "force-dynamic";
 export default async function FlashSalesPage({ searchParams }: { searchParams: { tab?: string } }) {
   await requireStaff("/admin/flash-sales");
   const repo = await getFlashRepo();
-  const [events, items] = await Promise.all([repo.listEvents().catch(() => null), repo.listItems().catch(() => [])]);
+  const [events, items, products] = await Promise.all([repo.listEvents().catch(() => null), repo.listItems().catch(() => []), getAdminRepo().then((r) => r.listProducts())]);
+  const byId = new Map(products.map((p) => [p.id, p]));
+  /** Price range sales: one post listing every unsold piece by category (Item # = order added). */
+  const rangePostFor = (e: NonNullable<typeof events>[number]) =>
+    rangeEventPost(
+      e,
+      e.tiers,
+      items
+        .filter((i) => i.eventId === e.id)
+        .flatMap((i, n) => {
+          const p = byId.get(i.productId);
+          return p && p.status !== "sold"
+            ? [{ itemNo: n + 1, title: p.title, condition: CONDITION_LABELS[p.condition], path: `/${p.category}/${p.slug}`, sale: i.salePrice, was: Math.max(p.compareAtPrice ?? 0, p.price), tierCap: i.tierCap }]
+            : [];
+        }),
+    );
   const order: Record<FlashPhase, number> = { live: 0, scheduled: 1, ended: 2 };
   const tab = searchParams.tab === "deleted" ? "deleted" : "active";
   const deletedCount = (events ?? []).filter((e) => e.deletedAt).length;
@@ -64,7 +82,7 @@ export default async function FlashSalesPage({ searchParams }: { searchParams: {
                 </span>
                 {e.deletedAt ? <Badge tone="red">Deleted</Badge> : <Badge tone={FLASH_TONE[phase]}>{FLASH_LABEL[phase]}</Badge>}
               </Link>
-              <FlashMenu id={e.id} title={e.title} pieces={n} deleted={!!e.deletedAt} schedule={e.kind === "group" ? { startsAt: e.startsAt, endsAt: e.endsAt } : undefined} />
+              <FlashMenu id={e.id} title={e.title} pieces={n} deleted={!!e.deletedAt} schedule={e.kind === "group" ? { startsAt: e.startsAt, endsAt: e.endsAt } : undefined} rangePost={e.kind === "range" && !e.deletedAt ? rangePostFor(e) : undefined} />
             </li>
           ))}
         </ul>
