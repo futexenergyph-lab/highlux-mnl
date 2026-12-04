@@ -24,31 +24,29 @@ export interface PostPiece {
 
 const savings = (p: PostPiece) => (p.was > p.sale ? { amount: p.was - p.sale, pct: Math.round((1 - p.sale / p.was) * 100) } : null);
 
-/** One piece: big savings, link, schedule, urgency. */
+/** One piece: was price, sale price, link, schedule. Only ❌ and ✅ as emoji. */
 export function rangeItemPost(e: PostEvent, p: PostPiece) {
   const s = savings(p);
   return [
-    `🔥 ${e.title.toUpperCase()} 🔥`,
-    ...(p.tierCap ? [`💰 ${tierLabel(p.tierCap).toUpperCase()} DEALS`] : []),
+    e.title.toUpperCase(),
+    ...(p.tierCap ? [`${tierLabel(p.tierCap).toUpperCase()} DEALS`] : []),
     "",
-    `🏷 Item #${p.itemNo}`,
-    `👜 ${p.title}`,
-    `✨ ${p.condition} condition · 💯 Authentic`,
+    `Item #${p.itemNo}`,
+    p.title,
+    `${p.condition} condition · 100% Authentic`,
     "",
     ...(s ? [`❌ Was: ${peso(p.was)}`] : []),
-    `✅ SALE PRICE: ${peso(p.sale)}`,
-    ...(s ? [`🎉 You save ${peso(s.amount)} (${s.pct}% OFF)!`] : []),
+    `✅ Sale price: ${peso(p.sale)}${s ? ` (${s.pct}% OFF)` : ""}`,
     "",
-    "📸 See the actual photos & full details here:",
-    `🔗 {ORIGIN}${p.path}`,
+    "Actual photos & full details:",
+    `{ORIGIN}${p.path}`,
     "",
-    "⏰ Limited time only!",
-    `🟢 Starts: ${when(e.startsAt)}`,
-    `🔴 Ends: ${when(e.endsAt)}`,
+    `Starts: ${when(e.startsAt)}`,
+    `Ends: ${when(e.endsAt)}`,
     "",
-    "⚡ Only ONE piece available — first to pay gets it!",
-    "🛒 Check out on our website or message us to reserve.",
-    "🚚 Same-day delivery once payment is received.",
+    "Only one piece available — first to pay gets it.",
+    "Check out on our website or message us to reserve.",
+    "Same-day delivery once payment is received.",
   ].join("\n");
 }
 
@@ -59,27 +57,27 @@ export function rangeEventPost(e: PostEvent, tiers: number[], pieces: PostPiece[
     { label: "More deals", list: pieces.filter((p) => p.tierCap == null || !tiers.includes(p.tierCap)) },
   ].filter((g) => g.list.length);
   const lines = [
-    `‼️ ${e.title.toUpperCase()} ‼️`,
-    "💸 PRICE RANGE SALE — authentic luxury at prices you'll love! 👜✨",
+    e.title.toUpperCase(),
+    "Price range sale — authentic pre-loved luxury",
     "",
-    `🟢 Starts: ${when(e.startsAt)}`,
-    `🔴 Ends: ${when(e.endsAt)}`,
+    `Starts: ${when(e.startsAt)}`,
+    `Ends: ${when(e.endsAt)}`,
   ];
   for (const g of groups) {
-    lines.push("", `💰 ${g.label.toUpperCase()}`, "");
+    lines.push("", g.label.toUpperCase(), "");
     for (const p of g.list) {
       const s = savings(p);
-      lines.push(`🏷 #${p.itemNo} ${p.title}`, `   ✅ ${peso(p.sale)}${s ? `  ❌ ${peso(p.was)} (${s.pct}% OFF)` : ""}`, `   🔗 {ORIGIN}${p.path}`, "");
+      lines.push(`#${p.itemNo} ${p.title}`, `✅ ${peso(p.sale)}${s ? `  ❌ ${peso(p.was)} (${s.pct}% OFF)` : ""}`, `{ORIGIN}${p.path}`, "");
     }
     lines.pop();
   }
   lines.push(
     "",
-    `🛍️ See all the deals in one place: {ORIGIN}/flash-sale?event=${e.id}`,
+    `All deals in one place: {ORIGIN}/flash-sale?event=${e.id}`,
     "",
-    "⚡ One piece each — first to pay gets it!",
-    "🛒 Check out on our website or message us to reserve.",
-    "🚚 Same-day delivery once payment is received.",
+    "One piece each — first to pay gets it.",
+    "Check out on our website or message us to reserve.",
+    "Same-day delivery once payment is received.",
   );
   return lines.join("\n");
 }
