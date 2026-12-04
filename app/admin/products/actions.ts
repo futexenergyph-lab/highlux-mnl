@@ -35,6 +35,7 @@ const schema = z
     videoUrl: optUrl,
     status: z.enum(["available", "reserved", "sold", "hidden"]),
     featured: z.boolean(),
+    forMen: z.boolean().optional(),
     images: z.array(z.object({ url, alt: z.string().trim().max(200) })).max(15, "Up to 15 photos"),
   })
   .superRefine((v, ctx) => {
@@ -57,9 +58,17 @@ export async function saveProductAction(payload: ProductPayload): Promise<SaveRe
     return { ok: false, error: i.message, field: String(i.path[0] ?? "") };
   }
   try {
-    const { capital, ...input } = parsed.data;
+    const { capital, forMen, ...input } = parsed.data;
     const p = await saveProduct(input, capital);
-    return { ok: true, id: p.id, url: `/${p.category}/${p.slug}`, warning: p.capitalError };
+    // Mens Bag tick (same as the Mens tab). Never blocks the save.
+    let menWarning: string | undefined;
+    if (forMen !== undefined && forMen !== !!p.forMen) {
+      await (await getAdminRepo())
+        .setForMen(p.id, forMen)
+        .then(() => refreshStorefront([p]))
+        .catch((e) => (menWarning = e instanceof AdminError ? e.message : "The Mens Bag tick couldn't be saved."));
+    }
+    return { ok: true, id: p.id, url: `/${p.category}/${p.slug}`, warning: p.capitalError ?? menWarning };
   } catch (e) {
     if (e instanceof AdminError) return { ok: false, error: e.message, field: e.code === "SLUG_TAKEN" ? "slug" : undefined };
     console.error("[admin] save product failed", e);

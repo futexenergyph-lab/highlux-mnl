@@ -112,6 +112,7 @@ export function ProductForm({ product, capital: initialCapital, brands: existing
   const [videoUrl, setVideoUrl] = React.useState(product?.videoUrl ?? "");
   const [status, setStatus] = React.useState<ProductStatus>(product?.status ?? "available");
   const [featured, setFeatured] = React.useState(product?.featured ?? true);
+  const [forMen, setForMen] = React.useState(product?.forMen ?? false);
   const [images, setImages] = React.useState<ProductImage[]>(product?.images ?? []);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<{ msg: string; field?: string } | null>(null);
@@ -170,7 +171,7 @@ export function ProductForm({ product, capital: initialCapital, brands: existing
       brandName, model, title, slug, category, subCategory: typedType(subCategory),
       price: Number(price), compareAtPrice: compareAt === "" ? null : Number(compareAt), capital: capital === "" ? null : Number(capital), condition, conditionNotes, inclusions,
       authenticityMethod: authMethod, authenticityCertificateUrl: certUrl, specs: allSpecs,
-      color, description, videoUrl, status, featured,
+      color, description, videoUrl, status, featured, forMen,
       images: images.map((im, i) => ({ ...im, alt: im.alt.trim() || `${title}${i ? ` — photo ${i + 1}` : ""}` })),
     };
     const res = await saveProductAction(payload);
@@ -209,6 +210,14 @@ export function ProductForm({ product, capital: initialCapital, brands: existing
       {product && images.length > 0 && <DownloadPhotosButton images={images} name={product.slug} />}
 
       <Section title="Item">
+        {/* Same as ticking the piece in Products → Mens: it shows up when customers search "mens". */}
+        <label className="-mt-1 mb-4 flex w-fit cursor-pointer items-center gap-2.5 border border-gold/30 bg-gold/[0.05] px-3 py-2 text-sm text-cream">
+          <input type="checkbox" checked={forMen} onChange={(e) => setForMen(e.target.checked)} className="h-5 w-5 accent-[#c9a24a]" />
+          <span className="leading-tight">
+            <span className="block whitespace-nowrap font-semibold">Mens Bag</span>
+            <span className="block text-xs text-cream-dim">Shows when customers search &ldquo;mens&rdquo;</span>
+          </span>
+        </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
