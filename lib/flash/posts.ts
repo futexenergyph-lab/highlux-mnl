@@ -1,4 +1,5 @@
 import { tierLabel } from "./types";
+import { boldText } from "@/lib/client/fancy-text";
 
 /** Share posts for price range flash sales. {ORIGIN} is replaced with the site address in the browser. */
 
@@ -24,29 +25,30 @@ export interface PostPiece {
 
 const savings = (p: PostPiece) => (p.was > p.sale ? { amount: p.was - p.sale, pct: Math.round((1 - p.sale / p.was) * 100) } : null);
 
-/** One piece: was price, sale price, link, schedule. Only ❌ and ✅ as emoji. */
+/** One piece: a few key emoji and bold key words (Unicode bold, stays bold when pasted into Facebook). */
 export function rangeItemPost(e: PostEvent, p: PostPiece) {
   const s = savings(p);
+  const b = boldText;
   return [
-    e.title.toUpperCase(),
-    ...(p.tierCap ? [`${tierLabel(p.tierCap).toUpperCase()} DEALS`] : []),
+    `🔥 ${b(e.title.toUpperCase())} 🔥`,
+    ...(p.tierCap ? [b(`${tierLabel(p.tierCap).toUpperCase()} DEALS`)] : []),
     "",
-    `Item #${p.itemNo}`,
-    p.title,
-    `${p.condition} condition · 100% Authentic`,
+    `🏷 ${b(`Item #${p.itemNo}`)}`,
+    b(p.title),
+    `${p.condition} condition · 💯 Authentic`,
     "",
     ...(s ? [`❌ Was: ${peso(p.was)}`] : []),
-    `✅ Sale price: ${peso(p.sale)}${s ? ` (${s.pct}% OFF)` : ""}`,
+    `✅ ${b("SALE PRICE:")} ${b(peso(p.sale))}${s ? ` ${b(`(${s.pct}% OFF)`)}` : ""}`,
     "",
-    "Actual photos & full details:",
+    "📸 Actual photos & full details:",
     `{ORIGIN}${p.path}`,
     "",
-    `Starts: ${when(e.startsAt)}`,
-    `Ends: ${when(e.endsAt)}`,
+    `⏰ ${b("Starts:")} ${when(e.startsAt)}`,
+    `⏰ ${b("Ends:")} ${when(e.endsAt)}`,
     "",
-    "Only one piece available — first to pay gets it.",
+    `Only ${b("ONE")} piece available — ${b("first to pay gets it!")}`,
     "Check out on our website or message us to reserve.",
-    "Same-day delivery once payment is received.",
+    `🚚 ${b("Same-day delivery")} once payment is received.`,
   ].join("\n");
 }
 
