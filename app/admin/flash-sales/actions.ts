@@ -8,6 +8,7 @@ import { CATALOG_TAG } from "@/lib/data";
 import { productHref } from "@/lib/catalog";
 import { FLASH_TAG } from "@/lib/flash/pricing";
 import { getFlashRepo } from "@/lib/flash/repo";
+import { tierLabel } from "@/lib/flash/types";
 import type { CategorySlug } from "@/lib/types";
 import { formatPHP } from "@/lib/utils";
 
@@ -15,7 +16,9 @@ export type FlashFormState = { error?: string; field?: string } | null;
 
 const eventSchema = z.object({
   title: z.string().trim().min(2, "Enter a title for the flash sale").max(120),
-  kind: z.enum(["website", "group"]).default("website"),
+  kind: z.enum(["website", "group", "range"]).default("website"),
+  /** Price range flash sales: category amounts, comma-separated (e.g. "20000,30000"). */
+  tiers: z.string().trim().max(500).default(""),
   groupLink: z
     .string()
     .trim()
@@ -64,7 +67,10 @@ function parseEvent(form: FormData) {
   const startsAt = toIso(v.startsAt, v.tz);
   const endsAt = toIso(v.endsAt, v.tz);
   if (Date.parse(endsAt) <= Date.parse(startsAt) + 60_000) return { error: "The end must be after the start.", field: "endsAt" } as const;
-  return { value: { title: v.title, kind: v.kind, groupLink: v.kind === "group" ? v.groupLink : null, startsAt, endsAt } } as const;
+  const tiers = v.kind === "range" ? Array.from(new Set(v.tiers.split(",").map((t) => Math.round(Number(t.replace(/[^\d.]/g, "")))).filter((n) => n > 0 && n <= 100_000_000))).sort((a, b) => a - b) : [];
+  if (v.kind === "range" && !tiers.length) return { error: "Add at least one price category, e.g. 20000 for “₱20,000 below”.", field: "tiers" } as const;
+  if (tiers.length > 12) return { error: "Up to 12 price categories only.", field: "tiers" } as const;
+  return { value: { title: v.title, kind: v.kind, groupLink: v.kind === "group" ? v.groupLink : null, tiers, startsAt, endsAt } } as const;
 }
 
 export async function createFlashEventAction(_prev: FlashFormState, form: FormData): Promise<FlashFormState> {
@@ -77,6 +83,7 @@ export async function createFlashEventAction(_prev: FlashFormState, form: FormDa
     id = (await (await getFlashRepo()).createEvent(r.value)).id;
   } catch (e) {
     console.error("create flash sale failed", e);
+    if (r.value.kind === "range") return { error: "Couldn't create the flash sale. Make sure the price range flash sale SQL (20261205000024_price_range_flash_sales.sql) was run in Supabase." };
     return { error: r.value.kind === "group" ? "Couldn't create the flash sale. Make sure the group flash sale SQL was run in Supabase." : "Couldn't create the flash sale. If this is the first one, run the flash sale SQL in Supabase first." };
   }
   revalidatePath("/admin/flash-sales");
@@ -91,6 +98,11 @@ export async function updateFlashEventAction(_prev: FlashFormState, form: FormDa
   if ("error" in r) return { error: r.error, field: r.field };
   const repo = await getFlashRepo();
   if (!(await repo.getEvent(id))) return { error: "This flash sale no longer exists." };
+  if (r.value.kind === "range") {
+    // A category can't be removed while pieces are still in it.
+    const orphan = (await repo.listItems(id)).find((i) => i.tierCap != null && !r.value.tiers.includes(i.tierCap));
+    if (orphan) return { error: `Pieces are still in “${tierLabel(orphan.tierCap!)}”. Remove them first, or keep that category.`, field: "tiers" };
+  }
   try {
     await repo.updateEvent(id, r.value);
   } catch (e) {
@@ -148,7 +160,7 @@ export async function addFlashItemAction(_prev: FlashFormState, form: FormData):
   const denied = await staff();
   if (denied) return { error: denied };
   const parsed = z
-    .object({ eventId: z.string().uuid(), productId: z.string().uuid("Choose the piece"), salePrice: money, stealPrice: z.string().trim().default("") })
+    .object({ eventId: z.string().uuid(), productId: z.string().uuid("Choose the piece"), salePrice: money, stealPrice: z.string().trim().default(""), tierCap: z.string().trim().default("") })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message, field: String(parsed.error.issues[0].path[0] ?? "") };
   const v = parsed.data;
@@ -166,6 +178,11 @@ export async function addFlashItemAction(_prev: FlashFormState, form: FormData):
   } else if (v.salePrice >= product.price) {
     return { error: `The flash price must be lower than its current selling price (${formatPHP(product.price)}).`, field: "salePrice" };
   }
+  const tierCap = event.kind === "range" ? Number(v.tierCap) : null;
+  if (tierCap != null) {
+    if (!event.tiers.includes(tierCap)) return { error: "Choose the price category." };
+    if (v.salePrice > tierCap) return { error: `The sale price must be ${formatPHP(tierCap)} or below for “${tierLabel(tierCap)}”.`, field: "salePrice" };
+  }
   // A piece can't be in two flash sales that run at the same time.
   const events = new Map((await repo.listEvents()).map((e) => [e.id, e]));
   const clash = (await repo.listItems()).find((i) => {
@@ -175,11 +192,11 @@ export async function addFlashItemAction(_prev: FlashFormState, form: FormData):
   });
   if (clash) return { error: `This piece is already in “${events.get(clash.eventId)?.title}” at the same time.`, field: "productId" };
   try {
-    await repo.addItem(v.eventId, v.productId, v.salePrice, steal);
+    await repo.addItem(v.eventId, v.productId, v.salePrice, steal, tierCap);
   } catch (e) {
     if ((e as Error).message === "ALREADY_IN_EVENT") return { error: "This piece is already in this flash sale.", field: "productId" };
     console.error("add flash item failed", e);
-    return { error: group ? "Couldn't add the piece. Make sure the group flash sale SQL was run in Supabase." : "Couldn't add the piece. Please try again." };
+    return { error: group ? "Couldn't add the piece. Make sure the group flash sale SQL was run in Supabase." : event.kind === "range" ? "Couldn't add the piece. Make sure the price range flash sale SQL was run in Supabase." : "Couldn't add the piece. Please try again." };
   }
   await refresh(v.eventId, [v.productId]);
   redirect(`/admin/flash-sales/${v.eventId}?added=1`);
@@ -199,6 +216,7 @@ export async function updateFlashPriceAction(eventId: string, itemId: string, sa
   } else {
     const product = await (await getAdminRepo()).getProduct(item.productId);
     if (product && parsed.data >= product.price) return { error: `Must be lower than the current selling price (${formatPHP(product.price)}).` };
+    if (item.tierCap != null && parsed.data > item.tierCap) return { error: `Must be ${formatPHP(item.tierCap)} or below for “${tierLabel(item.tierCap)}”.` };
   }
   try {
     await repo.setSalePrice(itemId, parsed.data, event?.kind === "group" ? stealPrice : null);

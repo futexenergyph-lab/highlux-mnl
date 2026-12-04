@@ -1,6 +1,10 @@
 /** A flash sale: a titled window (start → end) in which chosen pieces sell at a lower price. */
-export type FlashKind = "website" | "group";
-export const FLASH_KIND_LABEL: Record<FlashKind, string> = { website: "Website flash sale", group: "Group flash sale" };
+export type FlashKind = "website" | "group" | "range";
+export const FLASH_KIND_LABEL: Record<FlashKind, string> = { website: "Website flash sale", group: "Group flash sale", range: "Price range flash sale" };
+export const FLASH_KIND_SHORT: Record<FlashKind, string> = { website: "Website", group: "Group", range: "Price range" };
+
+/** "₱20,000 below" — the name of a price range category. */
+export const tierLabel = (cap: number) => `₱${cap.toLocaleString("en-PH", { maximumFractionDigits: 0 })} below`;
 
 export interface FlashEvent {
   id: string;
@@ -9,6 +13,8 @@ export interface FlashEvent {
   kind: FlashKind;
   /** Group flash sales: link to join the group (Viber, Messenger…), shown as "Join group". */
   groupLink: string | null;
+  /** Price range flash sales: the category amounts, lowest first (e.g. [20000, 30000] → "₱20,000 below", "₱30,000 below"). */
+  tiers: number[];
   /** Set when deleted: the event sits in the Deleted tab (no sale prices) until restored or deleted for good. */
   deletedAt: string | null;
   startsAt: string;
@@ -25,6 +31,8 @@ export interface FlashItem {
   salePrice: number;
   /** Group flash sales only: the "Steal" price. */
   stealPrice: number | null;
+  /** Price range flash sales: the category the piece is in (its amount, e.g. 20000). */
+  tierCap: number | null;
   createdAt: string;
 }
 

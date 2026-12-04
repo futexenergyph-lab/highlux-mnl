@@ -17,7 +17,7 @@ function Submit() {
 }
 
 /** Choose an available piece and its sale price. */
-export function AddItemForm({ eventId, items, was, group = false }: { eventId: string; items: ItemOption[]; was: Record<string, number>; group?: boolean }) {
+export function AddItemForm({ eventId, items, was, group = false, tierCap }: { eventId: string; items: ItemOption[]; was: Record<string, number>; group?: boolean; tierCap?: number }) {
   const [state, action] = useFormState<FlashFormState, FormData>(addFlashItemAction, null);
   const [item, setItem] = React.useState<ItemOption | null>(null);
   const [price, setPrice] = React.useState("");
@@ -31,6 +31,7 @@ export function AddItemForm({ eventId, items, was, group = false }: { eventId: s
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="eventId" value={eventId} />
+      {tierCap != null && <input type="hidden" name="tierCap" value={tierCap} />}
       {state?.error && !state.field && <p role="alert" className="border border-red-400/40 bg-red-500/10 p-3 text-sm text-red-200">{state.error}</p>}
       <label className="block">
         <span className={labelCls}>Piece (available inventory)</span>
@@ -45,9 +46,10 @@ export function AddItemForm({ eventId, items, was, group = false }: { eventId: s
       </label>
       <div className={group ? "grid grid-cols-2 gap-3" : ""}>
         <label className="block">
-          <span className={labelCls}>{group ? "Mine price (₱)" : "Sale price (₱)"}</span>
+          <span className={labelCls}>{group ? "Mine price (₱)" : tierCap != null ? `Sale price (₱${tierCap.toLocaleString("en-PH")} or below)` : "Sale price (₱)"}</span>
           <input name="salePrice" inputMode="decimal" required value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} className={inputCls} placeholder="e.g. 25000" />
           {off > 0 && <span className="mt-1 block text-xs text-gold-light">{off}% off the was price{!group && <> · saves {formatPHP(wasPrice - sale)}</>}</span>}
+          {tierCap != null && sale > tierCap && <span className="mt-1 block text-xs text-red-300">Too high for this category — enter {formatPHP(tierCap)} or below.</span>}
           {err("salePrice") && <span className="mt-1 block text-xs text-red-300">{err("salePrice")}</span>}
         </label>
         {group && (

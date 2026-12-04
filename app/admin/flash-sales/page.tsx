@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Plus, Users, Zap } from "lucide-react";
+import { Plus, Tags, Users, Zap } from "lucide-react";
 import { requireStaff } from "@/lib/admin/auth";
 import { FlashMenu } from "./flash-menu";
 import { getFlashRepo } from "@/lib/flash/repo";
-import { FLASH_LABEL, FLASH_TONE, flashPhase, type FlashPhase } from "@/lib/flash/types";
+import { FLASH_KIND_SHORT, FLASH_LABEL, FLASH_TONE, flashPhase, type FlashPhase } from "@/lib/flash/types";
 import { Badge, PageHeader, Tabs, btnGold, btnOutline, fmtDateTime } from "@/components/admin/ui";
 
 export const metadata = { title: "Flash Sale Deals" };
@@ -30,6 +30,7 @@ export default async function FlashSalesPage({ searchParams }: { searchParams: {
           <>
             <Link href="/admin/flash-sales/new?kind=website" className={btnGold}><Plus className="h-4 w-4" /> Website flash sale</Link>
             <Link href="/admin/flash-sales/new?kind=group" className={btnOutline}><Users className="h-4 w-4" /> Group flash sale</Link>
+            <Link href="/admin/flash-sales/new?kind=range" className={btnOutline}><Tags className="h-4 w-4" /> Price range flash sale</Link>
           </>
         }
       />
@@ -49,7 +50,7 @@ export default async function FlashSalesPage({ searchParams }: { searchParams: {
       ) : rows.length === 0 ? (
         <div className="border border-gold/15 p-10 text-center text-sm text-cream-muted">
           <Zap className="mx-auto mb-3 h-8 w-8 text-gold/60" strokeWidth={1.2} />
-          No flash sales yet. Tap <span className="text-gold-light">Website flash sale</span> or <span className="text-gold-light">Group flash sale</span> to set one up.
+          No flash sales yet. Tap <span className="text-gold-light">Website flash sale</span>, <span className="text-gold-light">Group flash sale</span> or <span className="text-gold-light">Price range flash sale</span> to set one up.
         </div>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -59,7 +60,7 @@ export default async function FlashSalesPage({ searchParams }: { searchParams: {
                 <Zap className="h-6 w-6 shrink-0 text-gold" strokeWidth={1.2} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-cream">{e.title}</span>
-                  <span className="block text-xs text-cream-dim">{e.kind === "group" ? "Group" : "Website"} · {fmtDateTime(e.startsAt)} – {fmtDateTime(e.endsAt)} · {n} piece{n === 1 ? "" : "s"}</span>
+                  <span className="block text-xs text-cream-dim">{FLASH_KIND_SHORT[e.kind] ?? "Website"} · {fmtDateTime(e.startsAt)} – {fmtDateTime(e.endsAt)} · {n} piece{n === 1 ? "" : "s"}</span>
                 </span>
                 {e.deletedAt ? <Badge tone="red">Deleted</Badge> : <Badge tone={FLASH_TONE[phase]}>{FLASH_LABEL[phase]}</Badge>}
               </Link>

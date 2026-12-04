@@ -107,7 +107,7 @@ export async function productHistory(product: Product): Promise<HistoryEntry[]> 
       const ev = byId.get(i.eventId);
       if (!ev) continue;
       const price = ev.kind === "group" ? `Mine ${formatPHP(i.salePrice)}${i.stealPrice ? ` / Steal ${formatPHP(i.stealPrice)}` : ""}` : `sale price ${formatPHP(i.salePrice)}`;
-      out.push({ at: i.createdAt, kind: "flash", text: `Joined ${ev.kind === "group" ? "group " : ""}flash sale “${ev.title}” · ${price} · ${when(ev.startsAt)} – ${when(ev.endsAt)}${ev.deletedAt ? " (sale deleted)" : ""}` });
+      out.push({ at: i.createdAt, kind: "flash", text: `Joined ${ev.kind === "group" ? "group " : ev.kind === "range" ? "price range " : ""}flash sale “${ev.title}” · ${price} · ${when(ev.startsAt)} – ${when(ev.endsAt)}${ev.deletedAt ? " (sale deleted)" : ""}` });
     }
   } catch {
     /* flash tables not set up */

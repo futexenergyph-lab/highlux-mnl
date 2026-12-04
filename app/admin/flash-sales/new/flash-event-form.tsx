@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useFormState, useFormStatus } from "react-dom";
-import { Loader2, Zap } from "lucide-react";
+import { Loader2, Plus, X, Zap } from "lucide-react";
 import { btnGold, btnOutline, inputCls, labelCls } from "@/components/admin/ui";
 import { createFlashEventAction, updateFlashEventAction, type FlashFormState } from "../actions";
 
@@ -26,8 +26,61 @@ const DURATIONS = [
   ["7 days", 168],
 ] as const;
 
-export function FlashEventForm({ kind, event }: { kind: "website" | "group"; event?: { id: string; title: string; groupLink: string | null; startsAt: string; endsAt: string } }) {
+const TIER_SUGGESTIONS = [10000, 20000, 30000, 50000, 100000];
+const peso = (n: number) => `₱${n.toLocaleString("en-PH")}`;
+
+/** Price categories for a price range flash sale: "₱20,000 below", "₱30,000 below"… */
+function TierEditor({ initial, error }: { initial: number[]; error?: string }) {
+  const [tiers, setTiers] = React.useState<number[]>(initial.length ? initial : [20000, 30000]);
+  const [draft, setDraft] = React.useState("");
+  const add = (n: number) => n > 0 && setTiers((t) => Array.from(new Set([...t, Math.round(n)])).sort((a, b) => a - b));
+  const addDraft = () => {
+    add(Number(draft));
+    setDraft("");
+  };
+  return (
+    <div>
+      <span className={labelCls}>Price categories</span>
+      <input type="hidden" name="tiers" value={tiers.join(",")} />
+      <ul className="mb-2 flex flex-wrap gap-2">
+        {tiers.map((t) => (
+          <li key={t} className="flex items-center gap-1.5 border border-gold/50 bg-gold/[0.06] py-1.5 pl-3 pr-1.5 text-sm text-cream">
+            {peso(t)} below
+            <button type="button" onClick={() => setTiers((x) => x.filter((v) => v !== t))} className="p-0.5 text-cream-muted hover:text-red-300" aria-label={`Remove ${peso(t)} below`}><X className="h-3.5 w-3.5" /></button>
+          </li>
+        ))}
+        {tiers.length === 0 && <li className="text-xs text-cream-dim">No categories yet — add one below.</li>}
+      </ul>
+      <div className="flex gap-2">
+        <input
+          inputMode="numeric"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ""))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              addDraft();
+            }
+          }}
+          className={inputCls}
+          placeholder="Amount, e.g. 20000"
+        />
+        <button type="button" onClick={addDraft} disabled={!Number(draft)} className={`${btnOutline} shrink-0`}><Plus className="h-4 w-4" /> Add</button>
+      </div>
+      <span className="mt-2 flex flex-wrap gap-1.5">
+        {TIER_SUGGESTIONS.filter((n) => !tiers.includes(n)).map((n) => (
+          <button key={n} type="button" onClick={() => add(n)} className="border border-gold/25 px-2 py-1 text-[0.65rem] uppercase tracking-wider text-cream-muted hover:border-gold hover:text-gold-light">+ {peso(n)} below</button>
+        ))}
+      </span>
+      <span className="mt-1 block text-xs text-cream-dim">Each category becomes a section on the Flash Sale page. Pieces added to &ldquo;₱20,000 below&rdquo; must have a sale price of ₱20,000 or less.</span>
+      {error && <span className="mt-1 block text-xs text-red-300">{error}</span>}
+    </div>
+  );
+}
+
+export function FlashEventForm({ kind, event }: { kind: "website" | "group" | "range"; event?: { id: string; title: string; groupLink: string | null; tiers: number[]; startsAt: string; endsAt: string } }) {
   const group = kind === "group";
+  const range = kind === "range";
   const [state, action] = useFormState<FlashFormState, FormData>(event ? updateFlashEventAction : createFlashEventAction, null);
   const [startsAt, setStartsAt] = React.useState("");
   const [endsAt, setEndsAt] = React.useState("");
@@ -58,7 +111,7 @@ export function FlashEventForm({ kind, event }: { kind: "website" | "group"; eve
 
       <label className="block">
         <span className={labelCls}>Flash sale title</span>
-        <input name="title" required maxLength={120} defaultValue={event?.title} className={inputCls} placeholder={group ? "e.g. Friday Group Flash Sale" : "e.g. 11.11 Flash Sale"} />
+        <input name="title" required maxLength={120} defaultValue={event?.title} className={inputCls} placeholder={group ? "e.g. Friday Group Flash Sale" : range ? "e.g. 12.12 Price Range Sale" : "e.g. 11.11 Flash Sale"} />
         {err("title") && <span className="mt-1 block text-xs text-red-300">{err("title")}</span>}
       </label>
 
@@ -80,6 +133,8 @@ export function FlashEventForm({ kind, event }: { kind: "website" | "group"; eve
         </label>
       </div>
 
+      {range && <TierEditor initial={event?.tiers ?? []} error={err("tiers")} />}
+
       {group && (
         <label className="block">
           <span className={labelCls}>Link to join the group</span>
@@ -92,6 +147,8 @@ export function FlashEventForm({ kind, event }: { kind: "website" | "group"; eve
       <p className="border-l-2 border-gold/60 bg-gold/[0.04] px-3 py-2 text-xs leading-relaxed text-cream-muted">
         {group
           ? "Selling happens in the group: customers comment Mine or Steal. The website shows each piece's Mine and Steal prices with a Join group button, but keeps its regular price at checkout."
+          : range && !event
+          ? "Next, add pieces under each price category with their sale prices. Between the start and the end, the shop shows and charges the sale price; afterwards the regular price comes back by itself."
           : event
           ? "The sale prices follow the new times: they show only between the start and the end."
           : "Next, add the pieces and their sale prices. Between the start and the end, the shop shows and charges the sale price; afterwards the regular price comes back by itself."}

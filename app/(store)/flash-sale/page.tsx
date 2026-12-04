@@ -5,6 +5,7 @@ import { listPublicFlashSales } from "@/lib/flash/public";
 import { ProductCard } from "@/components/product/product-card";
 import { FlashCountdown } from "@/components/flash/flash-countdown";
 import { formatPHP } from "@/lib/utils";
+import { tierLabel } from "@/lib/flash/types";
 
 export const metadata: Metadata = { title: "Flash Sale Deals", description: "Limited-time prices on authentic pre-loved luxury — bags, watches, jewelry and more. Only while the timer runs." };
 export const dynamic = "force-dynamic";
@@ -32,11 +33,30 @@ export default async function FlashSalePage({ searchParams }: { searchParams: { 
       )}
       {sales.map(({ event, phase, items }) => {
         const group = event.kind === "group";
+        const range = event.kind === "range";
+        // Price range sales: one section per category ("₱20,000 below"…), lowest first; empty ones are skipped.
+        const ranges = [
+          ...event.tiers.map((cap) => ({ label: tierLabel(cap), list: items.filter((i) => i.tierCap === cap) })),
+          { label: "More deals", list: items.filter((i) => i.tierCap == null || !event.tiers.includes(i.tierCap)) },
+        ].filter((r) => r.list.length);
+        const grid = (list: typeof items) => (
+          <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {list.map(({ product, salePrice, itemNo }) => (
+              <li key={product.id} className="min-w-0">
+                <p className="mb-1.5 text-center text-[0.65rem] font-bold uppercase tracking-[0.18em] text-gold">Item #{itemNo}</p>
+                <ProductCard product={product} />
+                {!group && phase === "scheduled" && product.status !== "sold" && (
+                  <p className="mt-1 text-center text-xs font-bold text-gold-light">Flash price {formatPHP(salePrice)} from {when(event.startsAt)}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        );
         return (
         <section key={event.id} id={`event-${event.id}`} className="mt-10">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gold/20 pb-3">
             <div>
-              <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-gold">{phase === "live" ? "On now" : "Coming soon"}{group && " · Group flash sale"}</p>
+              <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-gold">{phase === "live" ? "On now" : "Coming soon"}{group && " · Group flash sale"}{range && " · Price range sale"}</p>
               <h2 className="font-serif text-2xl text-cream">{event.title}</h2>
               <p className="text-xs text-cream-muted">{when(event.startsAt)} – {when(event.endsAt)}</p>
             </div>
@@ -55,18 +75,15 @@ export default async function FlashSalePage({ searchParams }: { searchParams: { 
           {group && <p className="mt-3 text-sm text-cream-muted">Join the group and comment <span className="font-bold text-gold-light">Mine</span> or <span className="font-bold text-gold-light">Steal</span> on the piece you want.</p>}
           {items.length === 0 ? (
             <p className="mt-4 text-sm text-cream-muted">Pieces will be announced soon.</p>
+          ) : range ? (
+            ranges.map(({ label, list }) => (
+              <div key={label} className="mt-8">
+                <h3 className="border-l-2 border-gold pl-3 font-serif text-xl text-cream">{label}<span className="ml-2 align-middle font-sans text-xs text-cream-dim">{list.length} piece{list.length === 1 ? "" : "s"}</span></h3>
+                {grid(list)}
+              </div>
+            ))
           ) : (
-            <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {items.map(({ product, salePrice, itemNo }) => (
-                <li key={product.id} className="min-w-0">
-                  <p className="mb-1.5 text-center text-[0.65rem] font-bold uppercase tracking-[0.18em] text-gold">Item #{itemNo}</p>
-                  <ProductCard product={product} />
-                  {!group && phase === "scheduled" && product.status !== "sold" && (
-                    <p className="mt-1 text-center text-xs font-bold text-gold-light">Flash price {formatPHP(salePrice)} from {when(event.startsAt)}</p>
-                  )}
-                </li>
-              ))}
-            </ul>
+            grid(items)
           )}
         </section>
         );

@@ -35,6 +35,7 @@ Phases 1–6 are done (catalog, shop, checkout/payments/layaway, accounts, admin
 - Nothing is written to products: while a sale runs, `getCatalog()` swaps in the sale price (struck price = was price or regular price) and checkout charges it; `place_order` uses `flash_price()` in SQL so totals match. Regular prices come back by themselves when it ends.
 - Product cards show a "⚡ Flash sale" badge; product page and /flash-sale show the countdown.
 - Two kinds: **Website flash sale** (above) and **Group flash sale** (sold in a group chat: each piece has **Mine** and **Steal** prices, event has a group link shown as "Join group"; site price and checkout unchanged; `flash_price()` ignores group sales; customers never see the shop price for these pieces — cards and the product page show only Was/Mine/Steal, and Add to bag is hidden).
+- **Price range flash sale** (kind `range`): like a website flash sale (price charged on the site) but split into price categories (`flash_sale_events.price_tiers`, e.g. ₱20,000 below / ₱30,000 below). Each piece is added under a category (`flash_sale_items.tier_cap`) with a sale price at or below that amount; /flash-sale and the admin page group pieces by category.
 
 **Orders & purchase records**
 - Orders list ⋮ menu: **Proceed** (moves to next step: paid → packed → ready/shipped → delivered), **Edit order**, **Delete order & mark available**.
@@ -51,7 +52,7 @@ Phases 1–6 are done (catalog, shop, checkout/payments/layaway, accounts, admin
 Next 14.2 caches server `fetch` forever on public pages (no cookies) even with `dynamic = "force-dynamic"`. `createAdminClient()` therefore forces `cache: "no-store"` — keep it, or new auction events/flash sales won't appear on /bidding, /flash-sale or the homepage. Intentional caching goes through `unstable_cache` (catalog, flash windows).
 
 ## Database migrations
-When adding a migration: add the file in `supabase/migrations/`, list it in README.md under "Added after launch", and run `npm run db:setup-sql` to regenerate `supabase/setup.sql`. Remind the owner to run the new file once in the Supabase SQL Editor. Latest so far: `20261201000023_product_history.sql`.
+When adding a migration: add the file in `supabase/migrations/`, list it in README.md under "Added after launch", and run `npm run db:setup-sql` to regenerate `supabase/setup.sql`. Remind the owner to run the new file once in the Supabase SQL Editor. Latest so far: `20261205000024_price_range_flash_sales.sql`.
 
 ## How to work with the owner
 - The owner works from a phone and is not a developer: explain results in plain language, short, no jargon.

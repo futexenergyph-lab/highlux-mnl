@@ -3,11 +3,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { FlashInput, FlashRepo } from "./repo";
 import type { FlashEvent, FlashItem, FlashWindow } from "./types";
 
-const mapEvent = (e: any): FlashEvent => ({ id: e.id, title: e.title, kind: e.kind ?? "website", groupLink: e.group_link ?? null, deletedAt: e.deleted_at ?? null, startsAt: e.starts_at, endsAt: e.ends_at, createdAt: e.created_at });
-const mapItem = (i: any): FlashItem => ({ id: i.id, eventId: i.event_id, productId: i.product_id, salePrice: Number(i.sale_price), stealPrice: i.steal_price == null ? null : Number(i.steal_price), createdAt: i.created_at });
+const mapEvent = (e: any): FlashEvent => ({ id: e.id, title: e.title, kind: e.kind ?? "website", groupLink: e.group_link ?? null, tiers: (e.price_tiers ?? []).map(Number).sort((a: number, b: number) => a - b), deletedAt: e.deleted_at ?? null, startsAt: e.starts_at, endsAt: e.ends_at, createdAt: e.created_at });
+const mapItem = (i: any): FlashItem => ({ id: i.id, eventId: i.event_id, productId: i.product_id, salePrice: Number(i.sale_price), stealPrice: i.steal_price == null ? null : Number(i.steal_price), tierCap: i.tier_cap == null ? null : Number(i.tier_cap), createdAt: i.created_at });
 
-/** Website sales only need the base columns, so they still save before the group flash sale SQL is run. */
-const eventRow = (e: FlashInput) => ({ title: e.title, starts_at: e.startsAt, ends_at: e.endsAt, ...(e.kind === "group" || e.groupLink ? { kind: e.kind, group_link: e.groupLink } : {}) });
+/** Website sales only need the base columns, so they still save before the group / price range flash sale SQL is run. */
+const eventRow = (e: FlashInput) => ({
+  title: e.title,
+  starts_at: e.startsAt,
+  ends_at: e.endsAt,
+  ...(e.kind === "group" || e.groupLink ? { kind: e.kind, group_link: e.groupLink } : {}),
+  ...(e.kind === "range" ? { kind: e.kind, price_tiers: e.tiers } : {}),
+});
 
 export class SupabaseFlashRepo implements FlashRepo {
   private db = createAdminClient();
@@ -50,8 +56,8 @@ export class SupabaseFlashRepo implements FlashRepo {
     if (error) throw error;
     return (data ?? []).map(mapItem);
   }
-  async addItem(eventId: string, productId: string, salePrice: number, stealPrice: number | null = null) {
-    const row = { event_id: eventId, product_id: productId, sale_price: salePrice, ...(stealPrice != null ? { steal_price: stealPrice } : {}) };
+  async addItem(eventId: string, productId: string, salePrice: number, stealPrice: number | null = null, tierCap: number | null = null) {
+    const row = { event_id: eventId, product_id: productId, sale_price: salePrice, ...(stealPrice != null ? { steal_price: stealPrice } : {}), ...(tierCap != null ? { tier_cap: tierCap } : {}) };
     const { data, error } = await this.db.from("flash_sale_items").insert(row).select("*").single();
     if (error) throw error.code === "23505" ? new Error("ALREADY_IN_EVENT") : error;
     return mapItem(data);

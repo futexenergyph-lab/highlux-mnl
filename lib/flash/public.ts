@@ -8,7 +8,7 @@ export interface PublicFlashEvent {
   event: FlashEvent;
   phase: FlashPhase;
   /** salePrice = the sale price (website) or the Mine price (group). */
-  items: { product: Product; salePrice: number; stealPrice: number | null; itemNo: number }[];
+  items: { product: Product; salePrice: number; stealPrice: number | null; tierCap: number | null; itemNo: number }[];
 }
 
 /** Running and upcoming flash sales with their pieces: running first, then upcoming, soonest first. */
@@ -29,7 +29,7 @@ export async function listPublicFlashSales(): Promise<PublicFlashEvent[]> {
         .filter((i) => i.eventId === event.id)
         .map((i, n) => ({ i, itemNo: n + 1 }))
         .filter(({ i }) => byId.has(i.productId))
-        .map(({ i, itemNo }) => ({ product: byId.get(i.productId)!, salePrice: i.salePrice, stealPrice: i.stealPrice, itemNo })),
+        .map(({ i, itemNo }) => ({ product: byId.get(i.productId)!, salePrice: i.salePrice, stealPrice: i.stealPrice, tierCap: i.tierCap, itemNo })),
     }));
 }
 

@@ -63,9 +63,9 @@ export class MemoryFlashRepo implements FlashRepo {
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       .map((i) => ({ ...i }));
   }
-  async addItem(eventId: string, productId: string, salePrice: number, stealPrice: number | null = null) {
+  async addItem(eventId: string, productId: string, salePrice: number, stealPrice: number | null = null, tierCap: number | null = null) {
     if (items().some((i) => i.eventId === eventId && i.productId === productId)) throw new Error("ALREADY_IN_EVENT");
-    const it: FlashItem = { id: randomUUID(), eventId, productId, salePrice, stealPrice, createdAt: new Date().toISOString() };
+    const it: FlashItem = { id: randomUUID(), eventId, productId, salePrice, stealPrice, tierCap, createdAt: new Date().toISOString() };
     items().push(it);
     return { ...it };
   }
