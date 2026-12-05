@@ -14,6 +14,7 @@ import { formatPHP } from "@/lib/utils";
 import { Badge, PageHeader, Tabs, btnGold, fmtDate, inputCls } from "@/components/admin/ui";
 import { StatusMenu } from "@/components/admin/status-menu";
 import { SortSelect } from "./sort-select";
+import { SearchShareMenu } from "./search-share-menu";
 import { SoldDateFilter } from "./sold-date-filter";
 import { BulkBanners } from "./bulk-banners";
 import { MensList } from "./mens-list";
@@ -123,9 +124,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: { s
         {sort !== "newest" && <input type="hidden" name="sort" value={sort} />}
         {status === "sold" && soldFrom && <input type="hidden" name="soldFrom" value={soldFrom} />}
         {status === "sold" && soldTo && <input type="hidden" name="soldTo" value={soldTo} />}
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cream-dim" />
-          <input name="q" defaultValue={q} placeholder="Search brand, model…" className={`${inputCls} pl-9`} />
+        <div className="flex flex-1 gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cream-dim" />
+            <input name="q" defaultValue={q} placeholder="Search brand, model…" className={`${inputCls} pl-9`} />
+          </div>
+          <SearchShareMenu />
         </div>
         <select name="category" defaultValue={searchParams.category ?? ""} className={`${inputCls} sm:w-48`}>
           <option value="">All categories</option>
