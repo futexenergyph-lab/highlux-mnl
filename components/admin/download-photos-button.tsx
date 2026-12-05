@@ -33,8 +33,15 @@ export async function saveFiles(files: File[]): Promise<"done" | "cancelled"> {
       return "done";
     } catch (e) {
       if ((e as Error).name === "AbortError") return "cancelled";
+      // Preparing many files takes a while, so the phone no longer counts it as "just tapped" and refuses the
+      // share screen. Ask for one more tap: a fresh tap may open it, with "Save N Images".
+      if ((e as Error).name === "NotAllowedError") return tapToShare(files);
     }
   }
+  return downloadEach(files);
+}
+
+async function downloadEach(files: File[]): Promise<"done"> {
   for (const f of files) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(f);
@@ -46,6 +53,45 @@ export async function saveFiles(files: File[]): Promise<"done" | "cancelled"> {
     await new Promise((r) => setTimeout(r, 250));
   }
   return "done";
+}
+
+/** A small "ready — tap to save" popup whose button opens the phone's share screen (Save Images). */
+function tapToShare(files: File[]): Promise<"done" | "cancelled"> {
+  return new Promise((resolve) => {
+    const wrap = document.createElement("div");
+    wrap.setAttribute("role", "dialog");
+    wrap.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);padding:16px";
+    const box = document.createElement("div");
+    box.style.cssText = "width:100%;max-width:380px;background:#fff;border:1px solid #d8c79f;padding:20px;font-family:inherit;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)";
+    const n = files.length;
+    box.innerHTML = `<p style="font-size:18px;color:#141210;margin:0 0 4px">${n} ${n === 1 ? "picture is" : "pictures are"} ready</p><p style="font-size:13px;color:#6b665e;margin:0 0 16px">Tap below, then choose <b>Save ${n === 1 ? "Image" : `${n} Images`}</b>.</p>`;
+    const go = document.createElement("button");
+    go.type = "button";
+    go.textContent = `Save ${n} ${n === 1 ? "picture" : "pictures"}`;
+    go.style.cssText = "display:block;width:100%;height:48px;background:#b08d3e;color:#141210;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;border:0";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Cancel";
+    cancel.style.cssText = "display:block;width:100%;height:40px;margin-top:8px;background:none;border:0;color:#6b665e;font-size:13px";
+    box.append(go, cancel);
+    wrap.append(box);
+    document.body.append(wrap);
+    const close = (r: "done" | "cancelled") => {
+      wrap.remove();
+      resolve(r);
+    };
+    cancel.onclick = () => close("cancelled");
+    go.onclick = async () => {
+      try {
+        await navigator.share({ files });
+        close("done");
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return close("cancelled");
+        wrap.remove();
+        resolve(await downloadEach(files));
+      }
+    };
+  });
 }
 
 /** Square listing cover without watermark (whole piece centred). Reports if only a watermarked photo existed. */
