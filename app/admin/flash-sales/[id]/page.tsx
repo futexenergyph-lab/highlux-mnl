@@ -130,6 +130,7 @@ export default async function FlashSaleEventPage({ params, searchParams }: { par
               </span>
               <ItemControls
                 saleProductId={p && p.status !== "sold" ? p.id : undefined}
+                saleBanner={p && !group ? { productId: p.id, slug: p.slug } : undefined}
                 salePost={p && range ? { path: `/${p.category}/${p.slug}`, text: rangeItemPost(event, { itemNo: n + 1, title: p.title, condition: CONDITION_LABELS[p.condition], path: `/${p.category}/${p.slug}`, sale: i.salePrice, was: Math.max(p.compareAtPrice ?? 0, p.price), tierCap: i.tierCap }) } : undefined}
                 share={p ? { path: `/${p.category}/${p.slug}`, text: sharePost(event, n + 1, p.title, i.salePrice, i.stealPrice, range ? i.tierCap : null) } : undefined}
                 facebook={p && group ? { productId: p.id, slug: p.slug, path: `/${p.category}/${p.slug}`, text: facebookPost(event, n + 1, modelOnly(p.title, p.brand), i.salePrice, i.stealPrice) } : undefined}

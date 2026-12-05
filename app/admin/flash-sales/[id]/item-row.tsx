@@ -13,7 +13,7 @@ const itemCls = "cursor-pointer px-4 py-2.5 text-sm text-cream outline-none data
 const digits = (v: string) => v.replace(/[^\d.]/g, "");
 
 /** Prices of one piece in a flash sale, with ⋮ → Edit prices / Remove. */
-export function ItemControls({ share, salePost, facebook, saleProductId, eventId, itemId, title, salePrice, stealPrice = null, current, was, group = false }: { saleProductId?: string; share?: { path: string; text: string }; salePost?: { path: string; text: string }; facebook?: { productId: string; slug: string; path: string; text: string }; eventId: string; itemId: string; title: string; salePrice: number; stealPrice?: number | null; current: number; was: number; group?: boolean }) {
+export function ItemControls({ share, salePost, saleBanner, facebook, saleProductId, eventId, itemId, title, salePrice, stealPrice = null, current, was, group = false }: { saleProductId?: string; share?: { path: string; text: string }; salePost?: { path: string; text: string }; saleBanner?: { productId: string; slug: string }; facebook?: { productId: string; slug: string; path: string; text: string }; eventId: string; itemId: string; title: string; salePrice: number; stealPrice?: number | null; current: number; was: number; group?: boolean }) {
   const router = useRouter();
   const [mode, setMode] = React.useState<"edit" | "remove" | null>(null);
   const [value, setValue] = React.useState(String(salePrice));
@@ -41,6 +41,20 @@ export function ItemControls({ share, salePost, facebook, saleProductId, eventId
       const clean = res.headers.get("x-clean") === "1";
       const r = await saveFiles([new File([await res.blob()], `${facebook.slug}-mine-steal.jpg`, { type: "image/jpeg" })]);
       if (r === "done") flashMsg(clean ? "Banner saved" : "Banner saved — photo only has the watermarked copy", clean ? 2200 : 5000);
+    } catch {
+      alert("Couldn't make the banner — try again.");
+    }
+    setBusy(false);
+  };
+  /** Banner + Sale Price with this piece's flash sale price (was price = its regular/was price). */
+  const saleBannerDownload = async () => {
+    if (!saleBanner) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/banner?id=${encodeURIComponent(saleBanner.productId)}&type=sale&item=${encodeURIComponent(itemId)}`);
+      if (!res.ok) throw new Error("banner");
+      const r = await saveFiles([new File([await res.blob()], `${saleBanner.slug}-sale-banner.jpg`, { type: "image/jpeg" })]);
+      if (r === "done") flashMsg("Banner saved");
     } catch {
       alert("Couldn't make the banner — try again.");
     }
@@ -112,6 +126,7 @@ export function ItemControls({ share, salePost, facebook, saleProductId, eventId
               </>
             )}
             {salePost && <Dropdown.Item onSelect={() => copyPost(salePost, "Sale post copied")} className={itemCls}>Share sale post (price range)</Dropdown.Item>}
+            {saleBanner && <Dropdown.Item onSelect={saleBannerDownload} className={itemCls}>Download Banner + Sale Price</Dropdown.Item>}
             {share && <Dropdown.Item onSelect={sharePost} className={itemCls}>Share product link for posting</Dropdown.Item>}
             {facebook && (
               <>
