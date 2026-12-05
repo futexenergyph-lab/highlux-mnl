@@ -7,10 +7,22 @@ import { FlashCountdown } from "@/components/flash/flash-countdown";
 import { formatPHP } from "@/lib/utils";
 import { tierLabel } from "@/lib/flash/types";
 
-export const metadata: Metadata = { title: "Flash Sale Deals", description: "Limited-time prices on authentic pre-loved luxury — bags, watches, jewelry and more. Only while the timer runs." };
+const DEFAULT_META: Metadata = { title: "Flash Sale Deals", description: "Limited-time prices on authentic pre-loved luxury — bags, watches, jewelry and more. Only while the timer runs." };
+
+/** A category link (?event=…&tier=19000) previews as "Luxury bags below ₱19,000 — <sale title>". */
+export async function generateMetadata({ searchParams }: { searchParams: { event?: string; tier?: string } }): Promise<Metadata> {
+  const cap = Number(searchParams.tier);
+  if (!searchParams.event || !cap) return DEFAULT_META;
+  const sale = (await listPublicFlashSales()).find((s) => s.event.id === searchParams.event);
+  if (!sale || !sale.event.tiers.includes(cap)) return DEFAULT_META;
+  const count = sale.items.filter((i) => i.tierCap === cap && i.product.status !== "sold").length;
+  const title = `Luxury bags below ${tierLabel(cap).replace(" below", "")} — ${sale.event.title}`;
+  const description = `${count} authentic pre-loved piece${count === 1 ? "" : "s"} at flash sale prices, all below ${tierLabel(cap).replace(" below", "")}. Limited stocks only.`;
+  return { title, description, openGraph: { title, description } };
+}
 export const dynamic = "force-dynamic";
 
-export default async function FlashSalePage({ searchParams }: { searchParams: { event?: string } }) {
+export default async function FlashSalePage({ searchParams }: { searchParams: { event?: string; tier?: string } }) {
   const all = await listPublicFlashSales();
   // A shared event link (?event=…) shows just that sale; if it has ended, every running sale shows instead.
   const picked = searchParams.event ? all.filter((s) => s.event.id === searchParams.event) : [];
@@ -35,10 +47,12 @@ export default async function FlashSalePage({ searchParams }: { searchParams: { 
         const group = event.kind === "group";
         const range = event.kind === "range";
         // Price range sales: one section per category ("₱20,000 below"…), lowest first; empty ones are skipped.
+        // A shared category link (?tier=19000) shows just that price category.
+        const onlyTier = picked.length && Number(searchParams.tier) && event.tiers.includes(Number(searchParams.tier)) ? Number(searchParams.tier) : null;
         const ranges = [
-          ...event.tiers.map((cap) => ({ label: tierLabel(cap), list: items.filter((i) => i.tierCap === cap) })),
-          { label: "More deals", list: items.filter((i) => i.tierCap == null || !event.tiers.includes(i.tierCap)) },
-        ].filter((r) => r.list.length);
+          ...event.tiers.filter((cap) => !onlyTier || cap === onlyTier).map((cap) => ({ label: tierLabel(cap), list: items.filter((i) => i.tierCap === cap) })),
+          ...(onlyTier ? [] : [{ label: "More deals", list: items.filter((i) => i.tierCap == null || !event.tiers.includes(i.tierCap)) }]),
+        ].filter((r) => r.list.length || onlyTier);
         const grid = (list: typeof items) => (
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {list.map(({ product, salePrice, itemNo }) => (
@@ -76,12 +90,17 @@ export default async function FlashSalePage({ searchParams }: { searchParams: { 
           {items.length === 0 ? (
             <p className="mt-4 text-sm text-cream-muted">Pieces will be announced soon.</p>
           ) : range ? (
-            ranges.map(({ label, list }) => (
+            <>
+            {onlyTier && (
+              <Link href={`/flash-sale?event=${event.id}`} className="mt-4 inline-block text-xs uppercase tracking-wider text-gold-light underline-offset-4 hover:underline">See all price categories</Link>
+            )}
+            {ranges.map(({ label, list }) => (
               <div key={label} className="mt-8">
                 <h3 className="border-l-2 border-gold pl-3 font-serif text-xl text-cream">{label}<span className="ml-2 align-middle font-sans text-xs text-cream-dim">{list.length} piece{list.length === 1 ? "" : "s"}</span></h3>
-                {grid(list)}
+                {list.length ? grid(list) : <p className="mt-4 text-sm text-cream-muted">All pieces in this category are sold. See the other categories.</p>}
               </div>
-            ))
+            ))}
+            </>
           ) : (
             grid(items)
           )}

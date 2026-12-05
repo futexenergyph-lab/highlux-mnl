@@ -17,6 +17,7 @@ import { AddItemForm } from "./add-item-form";
 import { DeleteFlashButton, RestoreButton } from "./delete-button";
 import { ItemControls } from "./item-row";
 import { FlashBulkBanners } from "./bulk-banners";
+import { TierMenu } from "./tier-menu";
 
 export const metadata = { title: "Flash sale" };
 export const dynamic = "force-dynamic";
@@ -164,7 +165,21 @@ export default async function FlashSaleEventPage({ params, searchParams }: { par
               {event.tiers.map((cap) => {
                 const list = numbered.filter(({ i }) => i.tierCap === cap);
                 return (
-                  <Card key={cap} title={`${tierLabel(cap)} (${list.length})`}>
+                  <Card
+                    key={cap}
+                    title={`${tierLabel(cap)} (${list.length})`}
+                    actions={
+                      <TierMenu
+                        eventId={event.id}
+                        eventTitle={event.title}
+                        cap={cap}
+                        items={list.flatMap(({ i, n }) => {
+                          const p = products.get(i.productId);
+                          return p && p.status !== "sold" ? [{ itemId: i.id, itemNo: n + 1, productId: p.id, slug: p.slug }] : [];
+                        })}
+                      />
+                    }
+                  >
                     {canAdd && (
                       <details className="mb-4 border border-gold/20 bg-gold/[0.03] p-3" open={list.length === 0}>
                         <summary className="cursor-pointer text-xs uppercase tracking-wider text-gold-light">+ Add a piece to {tierLabel(cap)}</summary>
