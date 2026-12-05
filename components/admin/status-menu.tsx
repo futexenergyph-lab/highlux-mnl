@@ -17,6 +17,8 @@ export interface MenuProduct {
   slug: string;
   description?: string | null;
   images: { url: string }[];
+  /** Set when the piece is in a running/upcoming bidding or flash sale: the same post as that event's share option. */
+  eventShare?: { label: string; path: string; text: string } | null;
 }
 
 const itemCls = "cursor-pointer px-3 py-1.5 text-[0.8rem] leading-snug text-cream outline-none data-[highlighted]:bg-gold/10 data-[highlighted]:text-gold-light data-[disabled]:cursor-default data-[disabled]:opacity-40";
@@ -124,6 +126,21 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
               </Dropdown.Item>
             ))}
             <Dropdown.Separator className="my-0.5 h-px bg-gold/15" />
+            {p.eventShare && (
+              <Dropdown.Item
+                onSelect={async () => {
+                  const share = p.eventShare!;
+                  const origin = window.location.origin;
+                  fetch(share.path).catch(() => {}); // warm the page so the link preview loads fast
+                  await copyText(share.text.replace("{LINK}", `${origin}${share.path}`).replace("{GUIDELINES}", `${origin}/bidding/guidelines`).replaceAll("{ORIGIN}", origin));
+                  done("Event post copied");
+                }}
+                className={`${itemCls} !text-sky-600 data-[highlighted]:!text-sky-700`}
+              >
+                Share event description + link
+                <span className="block text-[0.68rem] text-sky-600/80">{p.eventShare.label}</span>
+              </Dropdown.Item>
+            )}
             <Dropdown.Item
               onSelect={async () => {
                 await copyText(captionWithLink(`/${p.category}/${p.slug}`));

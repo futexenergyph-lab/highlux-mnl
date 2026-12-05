@@ -13,6 +13,7 @@ import { CopyLinkButton } from "@/components/admin/copy-link-button";
 import { CancelEventButton } from "./cancel-event-button";
 import { KindSwitch } from "./kind-switch";
 import { LotMenu } from "./lot-menu";
+import { biddingItemPost as sharePost } from "@/lib/auctions/share-post";
 import { SortableLots } from "./sortable-lots";
 import { auctionViewCounts } from "@/lib/product-views";
 
@@ -24,40 +25,6 @@ const TONE = { scheduled: "gold", live: "green", ended: "muted", cancelled: "red
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-PH", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
 
-/** The post shared to the group chat for one item. {LINK} and {GUIDELINES} are filled in by the browser. */
-function sharePost(eventTitle: string, itemNo: number | null, title: string, startingBid: number, increment: number, startsAt: string, endsAt: string) {
-  return [
-    `Highlux ${eventTitle}`,
-    "",
-    `🏷 Item #: ${itemNo ?? ""}`,
-    title,
-    "",
-    "Click the link below to view the actual photos and complete description of the item.",
-    "",
-    "🔗 Listing Link: {LINK}",
-    "",
-    "💰 BIDDING INFORMATION",
-    "",
-    `🔴 Starting Bid: ${formatPHP(startingBid)}`,
-    "",
-    `🔵 Minimum Bid Increment: ${formatPHP(increment)}`,
-    "",
-    "📌 You may increase your bid by more than the required increment, but not less.",
-    "",
-    "🗓️ BIDDING SCHEDULE",
-    "",
-    `🟢 Starts: ${when(startsAt)}`,
-    `🔴 Ends: ${when(endsAt)}`,
-    "",
-    "📢 IMPORTANT REMINDER",
-    "",
-    "Please read the Manual Bidding Guidelines before placing your bid to understand the bidding rules and avoid any issues.",
-    "",
-    "📖 Bidding Guidelines: {GUIDELINES}",
-    "",
-    "Good luck, and happy bidding! 🍀",
-  ].join("\n");
-}
 
 export default async function EventPage({ params, searchParams }: { params: { id: string }; searchParams: { created?: string; added?: string; updated?: string } }) {
   await requireStaff(`/admin/bidding/events/${params.id}`);

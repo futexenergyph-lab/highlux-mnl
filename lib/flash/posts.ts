@@ -83,3 +83,32 @@ export function rangeEventPost(e: PostEvent, tiers: number[], pieces: PostPiece[
   );
   return lines.join("\n");
 }
+
+/** The post shared to the group chat for one piece. {LINK} is filled in by the browser. */
+export function flashItemPost(e: { title: string; startsAt: string; endsAt: string; kind: string }, itemNo: number, title: string, mine: number, steal: number | null, tierCap: number | null = null) {
+  const group = e.kind === "group";
+  return [
+    e.title,
+    "",
+    `🏷 Item #: ${itemNo}`,
+    ...(tierCap ? [`💰 ${tierLabel(tierCap)}`] : []),
+    title,
+    "",
+    "Click the link below to view the actual photos and complete description of the item.",
+    "",
+    "🔗 Listing Link: {LINK}",
+    "",
+    "‼️FLASH SALE‼️",
+    "",
+    ...(group ? [`🔴 Mine: ${peso(mine)}`, `🔵 Steal: ${steal ? peso(steal) : ""}`, "", "📌 Commenting steal price means sold!"] : [`🔴 Flash Sale Price: ${peso(mine)}`]),
+    "",
+    "🗓️ Flash Sale Schedule",
+    "",
+    `🟢 Starts: ${when(e.startsAt)}`,
+    `🔴 Ends: ${when(e.endsAt)}`,
+    "",
+    "📢 IMPORTANT REMINDER",
+    "",
+    "Once we received the payment, we can deliver the item same day.",
+  ].join("\n");
+}

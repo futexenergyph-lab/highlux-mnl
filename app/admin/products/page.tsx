@@ -4,7 +4,10 @@ import { Eye, Plus, Search } from "lucide-react";
 import { requireStaff } from "@/lib/admin/auth";
 import { getAdminRepo } from "@/lib/admin/repo";
 import { getAuctionRepo } from "@/lib/auctions/repo";
-import { auctionPhase } from "@/lib/auctions/types";
+import { auctionPhase, lotNumber } from "@/lib/auctions/types";
+import { biddingItemPost } from "@/lib/auctions/share-post";
+import { getFlashRepo } from "@/lib/flash/repo";
+import { flashItemPost, rangeItemPost } from "@/lib/flash/posts";
 import { flashWindows } from "@/lib/flash/pricing";
 import { allProductViewCounts } from "@/lib/product-views";
 import { matchesQuery } from "@/lib/filters";
@@ -28,12 +31,42 @@ const TONE = { available: "green", reserved: "gold", sold: "muted", hidden: "red
 
 export default async function ProductsPage({ searchParams }: { searchParams: { status?: string; q?: string; category?: string; sort?: string; soldFrom?: string; soldTo?: string } }) {
   await requireStaff("/admin/products");
-  const [all, views, auctions, windows] = await Promise.all([
+  const [all, views, auctions, windows, auctionEvents, flash] = await Promise.all([
     (async () => (await getAdminRepo()).listProducts())(),
     allProductViewCounts(),
     getAuctionRepo().then((r) => r.list()).catch(() => []),
     flashWindows(true),
+    getAuctionRepo().then((r) => r.listEvents()).catch(() => []),
+    getFlashRepo().then(async (r) => ({ events: await r.listEvents(), items: await r.listItems() })).catch(() => ({ events: [], items: [] })),
   ]);
+  // "Share event description + link": the same post the bidding / flash sale event page copies for this piece.
+  const auctionEventById = new Map(auctionEvents.map((e) => [e.id, e]));
+  const flashEventById = new Map(flash.events.map((e) => [e.id, e]));
+  const eventShareFor = (p: Product): { label: string; path: string; text: string } | null => {
+    if (p.status === "sold") return null;
+    const a = auctions.find((x) => x.productId === p.id && x.status === "live" && auctionPhase(x) !== "ended");
+    if (a) {
+      const ev = a.eventId ? auctionEventById.get(a.eventId) : null;
+      return {
+        label: ev ? `Bidding · ${ev.title}` : "Bidding",
+        path: `/bidding/${a.id}`,
+        text: biddingItemPost(ev?.title ?? "Live Auction", a.eventId ? lotNumber(auctions, a) : null, p.title, a.startingBid, a.minIncrement, a.startsAt, a.endsAt),
+      };
+    }
+    const now = Date.now();
+    for (const it of flash.items.filter((i) => i.productId === p.id)) {
+      const ev = flashEventById.get(it.eventId);
+      if (!ev || ev.deletedAt || Date.parse(ev.endsAt) <= now) continue;
+      const itemNo = flash.items.filter((i) => i.eventId === ev.id).findIndex((i) => i.id === it.id) + 1;
+      const path = `/${p.category}/${p.slug}`;
+      const text =
+        ev.kind === "range"
+          ? rangeItemPost(ev, { itemNo, title: p.title, condition: CONDITION_LABELS[p.condition], path, sale: it.salePrice, was: Math.max(p.compareAtPrice ?? 0, p.price), tierCap: it.tierCap })
+          : flashItemPost(ev, itemNo, p.title, it.salePrice, it.stealPrice);
+      return { label: `Flash sale · ${ev.title}`, path, text };
+    }
+    return null;
+  };
   // Status shown on each row: pieces in a running/upcoming auction show "Bidding", in a flash sale "Flash Sale".
   const inBidding = new Set(auctions.filter((a) => a.status === "live" && auctionPhase(a) !== "ended").map((a) => a.productId));
   const inFlash = new Set(windows.map((w) => w.productId));
@@ -110,7 +143,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: { s
         </div>
       )}
       {!big && badge(p)}
-      <StatusMenu product={{ id: p.id, title: p.title, status: p.status, category: p.category, slug: p.slug, description: p.description, images: p.images }} />
+      <StatusMenu product={{ id: p.id, title: p.title, status: p.status, category: p.category, slug: p.slug, description: p.description, images: p.images, eventShare: eventShareFor(p) }} />
     </li>
   );
   const qs = (s: string) => `/admin/products?status=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}${searchParams.category ? `&category=${searchParams.category}` : ""}${sort !== "newest" ? `&sort=${sort}` : ""}`;

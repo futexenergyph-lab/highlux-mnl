@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { rangeItemPost } from "@/lib/flash/posts";
+import { flashItemPost as sharePost, rangeItemPost } from "@/lib/flash/posts";
 import { CONDITION_LABELS } from "@/lib/types";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,34 +25,6 @@ export const dynamic = "force-dynamic";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-PH", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
 
-/** The post shared to the group chat for one piece. {LINK} is filled in by the browser. */
-function sharePost(e: { title: string; startsAt: string; endsAt: string; kind: string }, itemNo: number, title: string, mine: number, steal: number | null, tierCap: number | null = null) {
-  const group = e.kind === "group";
-  return [
-    e.title,
-    "",
-    `🏷 Item #: ${itemNo}`,
-    ...(tierCap ? [`💰 ${tierLabel(tierCap)}`] : []),
-    title,
-    "",
-    "Click the link below to view the actual photos and complete description of the item.",
-    "",
-    "🔗 Listing Link: {LINK}",
-    "",
-    "‼️FLASH SALE‼️",
-    "",
-    ...(group ? [`🔴 Mine: ${formatPHP(mine)}`, `🔵 Steal: ${steal ? formatPHP(steal) : ""}`, "", "📌 Commenting steal price means sold!"] : [`🔴 Flash Sale Price: ${formatPHP(mine)}`]),
-    "",
-    "🗓️ Flash Sale Schedule",
-    "",
-    `🟢 Starts: ${when(e.startsAt)}`,
-    `🔴 Ends: ${when(e.endsAt)}`,
-    "",
-    "📢 IMPORTANT REMINDER",
-    "",
-    "Once we received the payment, we can deliver the item same day.",
-  ].join("\n");
-}
 
 /** Facebook version: item name without the brand, Mine/Steal rules. {LINK} is filled in by the browser. */
 function facebookPost(e: { title: string; startsAt: string; endsAt: string }, itemNo: number, model: string, mine: number, steal: number | null) {
