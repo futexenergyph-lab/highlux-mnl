@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { FlashInput, FlashRepo } from "./repo";
-import type { FlashEvent, FlashItem, FlashWindow } from "./types";
+import { compareFlashItems, type FlashEvent, type FlashItem, type FlashWindow } from "./types";
 
 const g = globalThis as unknown as { __highluxFlashEvents?: FlashEvent[]; __highluxFlashItems?: FlashItem[] };
 const events = () => (g.__highluxFlashEvents ??= []);
@@ -60,8 +60,14 @@ export class MemoryFlashRepo implements FlashRepo {
   async listItems(eventId?: string) {
     return items()
       .filter((i) => !eventId || i.eventId === eventId)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .sort(compareFlashItems)
       .map((i) => ({ ...i }));
+  }
+  async reorderItems(eventId: string, ids: string[]) {
+    ids.forEach((id, k) => {
+      const it = items().find((x) => x.id === id && x.eventId === eventId);
+      if (it) it.position = k + 1;
+    });
   }
   async addItem(eventId: string, productId: string, salePrice: number, stealPrice: number | null = null, tierCap: number | null = null) {
     if (items().some((i) => i.eventId === eventId && i.productId === productId)) throw new Error("ALREADY_IN_EVENT");

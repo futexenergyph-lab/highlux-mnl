@@ -18,6 +18,7 @@ import { DeleteFlashButton, RestoreButton } from "./delete-button";
 import { ItemControls } from "./item-row";
 import { FlashBulkBanners } from "./bulk-banners";
 import { TierMenu } from "./tier-menu";
+import { SortableItems } from "./sortable-items";
 
 export const metadata = { title: "Flash sale" };
 export const dynamic = "force-dynamic";
@@ -109,12 +110,11 @@ export default async function FlashSaleEventPage({ params, searchParams }: { par
   // Item # follows the order pieces were added, across every category.
   const numbered = items.map((i, n) => ({ i, n }));
   const renderList = (list: typeof numbered) => (
-    <ul className="-mx-2 divide-y divide-gold/10">
-      {list.map(({ i, n }) => {
+    <SortableItems eventId={event.id} rows={list.map(({ i, n }) => {
         const p = products.get(i.productId);
         const note = p ? STATUS_NOTE[p.status] : "Deleted piece";
-        return (
-          <li key={i.id} className="flex gap-3 p-2">
+        return { id: i.id, node: (
+          <div className="flex gap-3 p-2">
             <span className="relative h-16 w-16 shrink-0 overflow-hidden border border-gold/15 bg-ink-50">
               {p?.images[0] && <Image src={p.images[0].url} alt="" fill sizes="64px" unoptimized className="object-cover" />}
             </span>
@@ -137,10 +137,9 @@ export default async function FlashSaleEventPage({ params, searchParams }: { par
                 facebook={p && group ? { productId: p.id, slug: p.slug, path: `/${p.category}/${p.slug}`, text: facebookPost(event, n + 1, modelOnly(p.title, p.brand), i.salePrice, i.stealPrice) } : undefined}
                 eventId={event.id} itemId={i.id} title={p?.title ?? "Deleted piece"} salePrice={i.salePrice} stealPrice={i.stealPrice} group={group} current={p?.price ?? i.salePrice} was={Math.max(p?.compareAtPrice ?? 0, p?.price ?? i.salePrice)} />
             </div>
-          </li>
-        );
-      })}
-    </ul>
+          </div>
+        ) };
+      })} />
   );
 
   return (

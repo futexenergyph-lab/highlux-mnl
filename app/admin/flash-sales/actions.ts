@@ -240,3 +240,23 @@ export async function removeFlashItemAction(eventId: string, itemId: string): Pr
   await refresh(eventId, item ? [item.productId] : []);
   return {};
 }
+
+/** Drag to arrange: the pieces of one list (a category, or the whole sale), in their new order. Item #s follow. */
+export async function reorderFlashItemsAction(eventId: string, ids: string[]): Promise<{ error?: string }> {
+  const denied = await staff();
+  if (denied) return { error: denied };
+  const repo = await getFlashRepo();
+  const current = (await repo.listItems(eventId)).map((i) => i.id);
+  const moved = new Set(ids);
+  if (!ids.every((id) => current.includes(id))) return { error: "This list changed — refresh and try again." };
+  // Put the arranged pieces back into the slots they occupied, keeping every other piece where it was.
+  const queue = [...ids];
+  const full = current.map((id) => (moved.has(id) ? queue.shift()! : id));
+  try {
+    await repo.reorderItems(eventId, full);
+  } catch {
+    return { error: "Arranging needs a one-time database update — run the arrange SQL in Supabase first." };
+  }
+  await refresh(eventId);
+  return {};
+}

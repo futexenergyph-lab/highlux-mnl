@@ -23,6 +23,8 @@ export interface FlashRepo {
   /** Removes the event and its pieces for good. */
   purgeEvent(id: string): Promise<void>;
   listItems(eventId?: string): Promise<FlashItem[]>;
+  /** Saves the arranged order of a sale's pieces (all its item ids, in order). */
+  reorderItems(eventId: string, ids: string[]): Promise<void>;
   addItem(eventId: string, productId: string, salePrice: number, stealPrice?: number | null, tierCap?: number | null): Promise<FlashItem>;
   setSalePrice(itemId: string, salePrice: number, stealPrice?: number | null): Promise<void>;
   removeItem(itemId: string): Promise<void>;

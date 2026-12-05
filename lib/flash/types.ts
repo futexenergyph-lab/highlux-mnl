@@ -33,6 +33,8 @@ export interface FlashItem {
   stealPrice: number | null;
   /** Price range flash sales: the category the piece is in (its amount, e.g. 20000). */
   tierCap: number | null;
+  /** Arranged order inside the sale (drag handle); null = not arranged, falls after by date added. Item # follows it. */
+  position?: number | null;
   createdAt: string;
 }
 
@@ -40,6 +42,10 @@ export type FlashPhase = "scheduled" | "live" | "ended";
 
 export const FLASH_LABEL: Record<FlashPhase, string> = { scheduled: "Upcoming", live: "Live", ended: "Ended" };
 export const FLASH_TONE = { scheduled: "gold", live: "green", ended: "muted" } as const;
+
+/** Arranged pieces first (by position), then the rest in the order they were added. */
+export const compareFlashItems = (a: Pick<FlashItem, "position" | "createdAt">, b: Pick<FlashItem, "position" | "createdAt">) =>
+  (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER) || a.createdAt.localeCompare(b.createdAt);
 
 export function flashPhase(e: Pick<FlashEvent, "startsAt" | "endsAt">, now = Date.now()): FlashPhase {
   if (now < Date.parse(e.startsAt)) return "scheduled";

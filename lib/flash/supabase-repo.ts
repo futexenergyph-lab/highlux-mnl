@@ -1,10 +1,10 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { FlashInput, FlashRepo } from "./repo";
-import type { FlashEvent, FlashItem, FlashWindow } from "./types";
+import { compareFlashItems, type FlashEvent, type FlashItem, type FlashWindow } from "./types";
 
 const mapEvent = (e: any): FlashEvent => ({ id: e.id, title: e.title, kind: e.kind ?? "website", groupLink: e.group_link ?? null, tiers: (e.price_tiers ?? []).map(Number).sort((a: number, b: number) => a - b), deletedAt: e.deleted_at ?? null, startsAt: e.starts_at, endsAt: e.ends_at, createdAt: e.created_at });
-const mapItem = (i: any): FlashItem => ({ id: i.id, eventId: i.event_id, productId: i.product_id, salePrice: Number(i.sale_price), stealPrice: i.steal_price == null ? null : Number(i.steal_price), tierCap: i.tier_cap == null ? null : Number(i.tier_cap), createdAt: i.created_at });
+const mapItem = (i: any): FlashItem => ({ id: i.id, eventId: i.event_id, productId: i.product_id, salePrice: Number(i.sale_price), stealPrice: i.steal_price == null ? null : Number(i.steal_price), tierCap: i.tier_cap == null ? null : Number(i.tier_cap), position: i.position ?? null, createdAt: i.created_at });
 
 /** Website sales only need the base columns, so they still save before the group / price range flash sale SQL is run. */
 const eventRow = (e: FlashInput) => ({
@@ -54,7 +54,12 @@ export class SupabaseFlashRepo implements FlashRepo {
     if (eventId) q = q.eq("event_id", eventId);
     const { data, error } = await q;
     if (error) throw error;
-    return (data ?? []).map(mapItem);
+    // Sorted here (not in SQL) so it still works before the arrange SQL is run.
+    return (data ?? []).map(mapItem).sort(compareFlashItems);
+  }
+  async reorderItems(eventId: string, ids: string[]) {
+    const results = await Promise.all(ids.map((id, i) => this.db.from("flash_sale_items").update({ position: i + 1 }).eq("id", id).eq("event_id", eventId)));
+    if (results.some((r) => r.error)) throw new Error("ARRANGE_SQL");
   }
   async addItem(eventId: string, productId: string, salePrice: number, stealPrice: number | null = null, tierCap: number | null = null) {
     const row = { event_id: eventId, product_id: productId, sale_price: salePrice, ...(stealPrice != null ? { steal_price: stealPrice } : {}), ...(tierCap != null ? { tier_cap: tierCap } : {}) };

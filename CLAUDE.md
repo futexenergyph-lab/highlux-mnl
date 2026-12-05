@@ -52,7 +52,7 @@ Phases 1–6 are done (catalog, shop, checkout/payments/layaway, accounts, admin
 Next 14.2 caches server `fetch` forever on public pages (no cookies) even with `dynamic = "force-dynamic"`. `createAdminClient()` therefore forces `cache: "no-store"` — keep it, or new auction events/flash sales won't appear on /bidding, /flash-sale or the homepage. Intentional caching goes through `unstable_cache` (catalog, flash windows).
 
 ## Database migrations
-When adding a migration: add the file in `supabase/migrations/`, list it in README.md under "Added after launch", and run `npm run db:setup-sql` to regenerate `supabase/setup.sql`. Remind the owner to run the new file once in the Supabase SQL Editor. Latest so far: `20261205000024_price_range_flash_sales.sql`.
+When adding a migration: add the file in `supabase/migrations/`, list it in README.md under "Added after launch", and run `npm run db:setup-sql` to regenerate `supabase/setup.sql`. Remind the owner to run the new file once in the Supabase SQL Editor. Latest so far: `20261206000025_flash_item_order.sql`.
 
 ## How to work with the owner
 - The owner works from a phone and is not a developer: explain results in plain language, short, no jargon.
