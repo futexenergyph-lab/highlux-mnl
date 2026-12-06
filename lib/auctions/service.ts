@@ -1,4 +1,5 @@
 import "server-only";
+import { flashWindows, liveSales, withFlashPrice } from "@/lib/flash/pricing";
 import { revalidateTag } from "next/cache";
 import { CATALOG_TAG } from "@/lib/data";
 import { getOrderRepo } from "@/lib/orders/repo";
@@ -42,7 +43,8 @@ export async function settleDueAuctions(list?: Auction[]) {
 
 async function createWinnerOrder(a: Auction, top: NonNullable<ReturnType<typeof topBid>>) {
   const orders = await getOrderRepo();
-  const [product] = await orders.getCheckoutProducts([a.productId]);
+  const live = liveSales(await flashWindows(true));
+  const [product] = (await orders.getCheckoutProducts([a.productId])).map((p) => withFlashPrice(p, live));
   if (!product) return;
   const settings = await getCheckoutSettings();
   const order = await orders.placeOrder({

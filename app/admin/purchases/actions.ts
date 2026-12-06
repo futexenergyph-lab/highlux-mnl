@@ -10,6 +10,7 @@ import { PURCHASED } from "@/lib/admin/purchases";
 import { getAdminRepo } from "@/lib/admin/repo";
 import { CATALOG_TAG } from "@/lib/data";
 import { getOrderRepo, OrderError } from "@/lib/orders/repo";
+import { flashWindows, liveSales, withFlashPrice } from "@/lib/flash/pricing";
 import { MANUAL_MODES, manualMode, manualNote, type ManualMode } from "@/lib/admin/purchases";
 import type { PaymentMethod } from "@/lib/checkout/pricing";
 
@@ -62,7 +63,9 @@ export async function createManualPurchase(_prev: ManualState, form: FormData): 
   if (!file && v.mode !== "cash") return { error: "Attach the proof of payment (receipt or screenshot).", field: "proof" };
 
   const repo = await getOrderRepo();
-  const [product] = await repo.getCheckoutProducts([v.productId]);
+  // While a website / price range flash sale runs, the database charges the flash price: send that as the expected total.
+  const live = liveSales(await flashWindows(true));
+  const [product] = (await repo.getCheckoutProducts([v.productId])).map((p) => withFlashPrice(p, live));
   if (!product) return { error: "That item wasn't found.", field: "productId" };
   // A reserved piece (held for a buyer) is freed first so its sale can be recorded.
   // Pieces held by a website order can't be: setProductStatus refuses those with a clear message.
