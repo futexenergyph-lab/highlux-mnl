@@ -8,7 +8,7 @@ import { auctionPhase, lotNumber } from "@/lib/auctions/types";
 import { biddingItemPost } from "@/lib/auctions/share-post";
 import { getFlashRepo } from "@/lib/flash/repo";
 import { flashItemPost, rangeItemPost } from "@/lib/flash/posts";
-import { flashWindows } from "@/lib/flash/pricing";
+import { flashWindows, liveSales, withFlashPrice } from "@/lib/flash/pricing";
 import { allProductViewCounts } from "@/lib/product-views";
 import { matchesQuery } from "@/lib/filters";
 import { CATEGORIES } from "@/lib/catalog";
@@ -40,6 +40,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: { s
     getFlashRepo().then(async (r) => ({ events: await r.listEvents(), items: await r.listItems() })).catch(() => ({ events: [], items: [] })),
   ]);
   // "Share event description + link": the same post the bidding / flash sale event page copies for this piece.
+  const liveNow = liveSales(windows);
   const auctionEventById = new Map(auctionEvents.map((e) => [e.id, e]));
   const flashEventById = new Map(flash.events.map((e) => [e.id, e]));
   const eventShareFor = (p: Product): { label: string; path: string; text: string } | null => {
@@ -143,7 +144,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: { s
         </div>
       )}
       {!big && badge(p)}
-      <StatusMenu product={{ id: p.id, title: p.title, status: p.status, category: p.category, slug: p.slug, description: p.description, images: p.images, eventShare: eventShareFor(p) }} />
+      <StatusMenu product={{ id: p.id, title: p.title, status: p.status, category: p.category, slug: p.slug, description: p.description, images: p.images, price: withFlashPrice(p, liveNow).price, brand: p.brand, brandSlug: p.brandSlug, eventShare: eventShareFor(p) }} />
     </li>
   );
   const qs = (s: string) => `/admin/products?status=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}${searchParams.category ? `&category=${searchParams.category}` : ""}${sort !== "newest" ? `&sort=${sort}` : ""}`;

@@ -16,7 +16,8 @@ import { AuctionBanner, HideDuringAuction, ManualAuctionRedirect, ProductPrice }
 import { RecentlyViewed } from "@/components/product/recently-viewed";
 import { ViewTracker } from "@/components/product/view-tracker";
 import { CATEGORIES, categoryBySlug, productHref, productType } from "@/lib/catalog";
-import { getBaseProduct, getProduct, getRelated } from "@/lib/data";
+import { getBaseProduct, getProduct, getProductBrandless, getRelated } from "@/lib/data";
+import { stripBrand } from "@/lib/brandless";
 import { getCheckoutSettings } from "@/lib/checkout/settings";
 import { site } from "@/lib/site";
 import { CONDITION_LABELS, type CategorySlug } from "@/lib/types";
@@ -30,12 +31,18 @@ export type Params = { category: string; slug: string };
 /** `regular`: the plain listing (regular price, no bidding/flash sale info) for sending to a customer. */
 async function load(params: Params, regular = false) {
   if (!CATEGORIES.some((c) => c.slug === params.category)) return null;
-  return (regular ? getBaseProduct : getProduct)(params.category as CategorySlug, params.slug);
+  const p = await (regular ? getBaseProduct : getProduct)(params.category as CategorySlug, params.slug);
+  if (p || regular) return p;
+  const b = await getProductBrandless(params.category as CategorySlug, params.slug);
+  return b ? { ...b, hideBrand: true } : null;
 }
 
 export async function productMetadata(params: Params, regular = false): Promise<Metadata> {
-  const p = await load(params, regular);
-  if (!p) return {};
+  const found = await load(params, regular);
+  if (!found) return {};
+  // Brand-free link (Facebook posts): the preview leaves out the brand and points at the same brand-free link.
+  const hide = "hideBrand" in found && found.hideBrand;
+  const p = hide ? { ...found, title: stripBrand(found.title, found.brand, found.brandSlug) } : found;
   // Group flash sale pieces never show the shop price: only was price and Mine/Steal.
   const g = p.status !== "sold" ? p.groupSale : null;
   const flash = p.status !== "sold" && (g || p.flashSale);
@@ -46,7 +53,7 @@ export async function productMetadata(params: Params, regular = false): Promise<
     description,
     alternates: { canonical: productHref(p) },
     ...(regular ? { robots: { index: false } } : {}),
-    openGraph: { title: g ? `⚡ FLASH SALE · ${p.title} — Mine ${formatPHP(g.mine)}` : `${flash ? "⚡ FLASH SALE · " : ""}${p.title} — ${formatPHP(p.price)}`, description, url: regular ? `${productHref(p)}/regular` : productHref(p), type: "website" },
+    openGraph: { title: g ? `⚡ FLASH SALE · ${p.title} — Mine ${formatPHP(g.mine)}` : `${flash ? "⚡ FLASH SALE · " : ""}${p.title} — ${formatPHP(p.price)}`, description, url: hide ? `/${params.category}/${params.slug}` : regular ? `${productHref(p)}/regular` : productHref(p), type: "website" },
     twitter: { card: "summary_large_image" },
   };
 }

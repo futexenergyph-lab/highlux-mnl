@@ -3,7 +3,8 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { getBaseProduct, getProduct } from "@/lib/data";
+import { getBaseProduct, getProduct, getProductBrandless } from "@/lib/data";
+import { stripBrand } from "@/lib/brandless";
 import { CREAM, GOLD, GOLD_LIGHT, INK, OG_SIZE, ogFonts, ogImageSrc } from "@/lib/og";
 import { site } from "@/lib/site";
 import { CONDITION_LABELS, type CategorySlug } from "@/lib/types";
@@ -13,7 +14,10 @@ import { formatPHP } from "@/lib/utils";
 /** `auction` swaps the price for the was price and adds the Item # line (manual live auctions). */
 export async function renderProductCard(category: string, slug: string, auction?: { itemNumber: number | null; manual?: boolean; startingBid?: number }, regular = false) {
   const params = { category, slug };
-  const p = await (regular ? getBaseProduct : getProduct)(params.category as CategorySlug, params.slug);
+  const exact = await (regular ? getBaseProduct : getProduct)(params.category as CategorySlug, params.slug);
+  // Brand-free link (Facebook posts): same card without the brand.
+  const hidden = !exact && !regular && !auction ? await getProductBrandless(params.category as CategorySlug, params.slug) : null;
+  const p = hidden ? { ...hidden, brand: site.name, title: stripBrand(hidden.title, hidden.brand, hidden.brandSlug), model: stripBrand(hidden.model ?? hidden.title, hidden.brand, hidden.brandSlug) } : exact;
   const fonts = await ogFonts();
   const photo = await ogImageSrc(p?.images[0]?.url);
   const sold = p?.status === "sold";

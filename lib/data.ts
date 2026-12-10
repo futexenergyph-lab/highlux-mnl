@@ -1,4 +1,5 @@
 import "server-only";
+import { brandlessSlug } from "@/lib/brandless";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { isSupabaseConfigured } from "./supabase/server";
@@ -121,6 +122,13 @@ export const getBaseProduct = cache(async (category: CategorySlug, slug: string)
 export const getProduct = cache(async (category: CategorySlug, slug: string) => {
   const catalog = await getCatalog();
   return catalog.find((p) => p.slug === slug && p.category === category) ?? null;
+});
+
+/** A brand-free link (`/bags/aluminum-cabin-size-luggage`) opens the right listing; the page then hides the brand in its preview. */
+export const getProductBrandless = cache(async (category: CategorySlug, slug: string) => {
+  const catalog = await getCatalog();
+  const hits = catalog.filter((p) => p.category === category && p.slug !== slug && brandlessSlug(p) === slug);
+  return hits.find((p) => p.status !== "sold") ?? hits[0] ?? null;
 });
 
 /** Same brand first, then same category; available pieces before sold ones. */

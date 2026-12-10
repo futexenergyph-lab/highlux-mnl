@@ -5,6 +5,8 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Check, Loader2, MoreVertical, Trash2 } from "lucide-react";
 import { deleteProductAction, setProductStatusAction } from "@/app/admin/products/actions";
 import { captionWithLink, copyText } from "@/lib/client/clipboard";
+import { brandlessSlug, stripBrand } from "@/lib/brandless";
+import { formatPHP } from "@/lib/utils";
 import type { ProductStatus } from "@/lib/types";
 import { ProductHistoryDialog } from "./product-history";
 import { downloadBanner, downloadCover, downloadPhotos } from "./download-photos-button";
@@ -18,6 +20,10 @@ export interface MenuProduct {
   description?: string | null;
   images: { url: string }[];
   /** Set when the piece is in a running/upcoming bidding or flash sale: the same post as that event's share option. */
+  /** Price as shown on the site (flash price while a sale runs), for the Facebook copy. */
+  price?: number;
+  brand?: string;
+  brandSlug?: string;
   eventShare?: { label: string; path: string; text: string } | null;
 }
 
@@ -167,6 +173,20 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
               className={itemCls}
             >
               Copy description + link (Regular)
+            </Dropdown.Item>
+            <Dropdown.Item
+              onSelect={async () => {
+                const brand = p.brand ?? "";
+                const bs = p.brandSlug ?? "";
+                const body = stripBrand(p.description?.trim() || p.title, brand, bs);
+                const price = p.price != null ? `\n\n${formatPHP(p.price)}` : "";
+                const path = `/${p.category}/${brandlessSlug({ slug: p.slug, brand, brandSlug: bs })}`;
+                await copyText(`${body}${price}\n\nSee details here: ${window.location.origin}${path}`);
+                done("Copied (no brand)");
+              }}
+              className={itemCls}
+            >
+              Copy + Link (Facebook)
             </Dropdown.Item>
             <Dropdown.Separator className="my-0.5 h-px bg-gold/15" />
             <Dropdown.Item onSelect={() => setConfirmDelete(true)} className={`${itemCls} !text-red-400 data-[highlighted]:bg-red-500/10`}>
