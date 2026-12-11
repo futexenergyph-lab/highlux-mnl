@@ -203,8 +203,13 @@ export async function renderMineStealBanner(p: Product, mine: number, steal: num
   return { jpg, clean: !!clean };
 }
 
-const RIBBON_H = 360;
-const RIBBON_TOP = SQ - RIBBON_H - 6;
+// Ribbon at 72% of the width, centred at the bottom, so it doesn't cover the piece.
+const K = 0.72;
+const RIBBON_W = Math.round(SQ * K);
+const RIBBON_H = Math.round(360 * K);
+const RIBBON_LEFT = Math.round((SQ - RIBBON_W) / 2);
+const RIBBON_TOP = SQ - RIBBON_H - 8;
+const k = (n: number) => Math.round(n * K);
 let ribbon: Promise<string> | undefined;
 let priceSerif: Promise<Buffer> | undefined;
 
@@ -221,23 +226,23 @@ export async function renderFacebookAdBanner(p: Product, sale: number, was: numb
   const serif = await (priceSerif ??= readFile(join(process.cwd(), "assets/fonts/LiberationSerif-BoldItalic.ttf")));
   const saleText = formatPHP(sale);
   const wasText = was && was > sale ? formatPHP(was) : null;
-  const size = (t: string) => Math.min(92, Math.floor(400 / (t.length * 0.5)));
+  const size = (t: string) => Math.min(k(92), Math.floor(k(400) / (t.length * 0.5)));
   // Price spaces on the ribbon (measured on the artwork): left half centred at x≈310, right at x≈790, y≈205–275.
-  const priceRow = { position: "absolute" as const, top: RIBBON_TOP + 192, height: 92, display: "flex", alignItems: "center", justifyContent: "center" };
+  const priceRow = { position: "absolute" as const, top: RIBBON_TOP + k(192), height: k(92), display: "flex", alignItems: "center", justifyContent: "center" };
   const png = new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#e9e4da" }}>
         {photo && <img src={photo} width={SQ} height={SQ} alt="" style={{ position: "absolute", top: 0, left: 0 }} />}
-        <img src={band} width={SQ} height={RIBBON_H} alt="" style={{ position: "absolute", top: RIBBON_TOP, left: 0 }} />
+        <img src={band} width={RIBBON_W} height={RIBBON_H} alt="" style={{ position: "absolute", top: RIBBON_TOP, left: RIBBON_LEFT }} />
         {wasText && (
-          <div style={{ ...priceRow, left: 110, width: 400 }}>
-            <div style={{ display: "flex", position: "relative", fontFamily: "PriceSerif", fontWeight: 700, fontSize: size(wasText), color: "#fbf3e2", textShadow: "0 3px 6px rgba(0,0,0,0.55)" }}>
+          <div style={{ ...priceRow, left: RIBBON_LEFT + k(110), width: k(400) }}>
+            <div style={{ display: "flex", position: "relative", fontFamily: "PriceSerif", fontWeight: 700, fontSize: size(wasText), color: "#fbf3e2", textShadow: "0 2px 4px rgba(0,0,0,0.55)" }}>
               {wasText}
-              <div style={{ position: "absolute", left: -8, right: -8, top: "54%", height: 6, background: "#e0202b", transform: "rotate(-5deg)", boxShadow: "0 1px 3px rgba(0,0,0,0.4)" }} />
+              <div style={{ position: "absolute", left: -6, right: -6, top: "54%", height: 5, background: "#e0202b", transform: "rotate(-5deg)", boxShadow: "0 1px 3px rgba(0,0,0,0.4)" }} />
             </div>
           </div>
         )}
-        <div style={{ ...priceRow, left: 580, width: 420 }}>
+        <div style={{ ...priceRow, left: RIBBON_LEFT + k(580), width: k(420) }}>
           <div style={{ display: "flex", fontFamily: "PriceSerif", fontWeight: 700, fontSize: size(saleText), color: "#c8101c", textShadow: "0 2px 3px rgba(80,0,0,0.35)" }}>{saleText}</div>
         </div>
       </div>
