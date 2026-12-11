@@ -2,8 +2,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ExternalLink, Gavel, Gem, Home, Inbox, LayoutDashboard, Menu, Package, Receipt, Settings, Users, Wallet, X, Zap } from "lucide-react";
+import { ExternalLink, Gavel, Gem, Home, Inbox, LayoutDashboard, LogOut, Menu, Package, Receipt, Settings, Users, Wallet, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { signOutAction } from "@/app/(store)/login/actions";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
@@ -60,6 +61,15 @@ export function AdminShell({ user, badges, children }: Props) {
           </Link>
         );
       })}
+      <form action={signOutAction}>
+        <button
+          type="submit"
+          className="flex w-full items-center gap-3 border-l-2 border-transparent px-4 py-2.5 text-left text-sm text-cream-muted transition-colors hover:bg-red-500/[0.06] hover:text-red-500"
+        >
+          <LogOut className="h-4 w-4" strokeWidth={1.4} />
+          <span className="flex-1">Sign out</span>
+        </button>
+      </form>
     </nav>
   );
 
