@@ -43,7 +43,7 @@ See `.env.example`. Variables are grouped by the phase that first needs them.
 | `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN` | Meta Pixel + Conversions API |
 | `META_TEST_EVENT_CODE` | Optional: see server events under Events Manager → Test events |
 | `META_GRAPH_API_VERSION` | Optional: Graph API version for the Conversions API (default `v23.0`) |
-| `NEXT_PUBLIC_MESSENGER_USERNAME`, `NEXT_PUBLIC_VIBER_NUMBER`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_INSTAGRAM_HANDLE` | Contact and chat links |
+| `NEXT_PUBLIC_VIBER_NUMBER`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_INSTAGRAM_HANDLE` | Contact and chat links |
 
 ## Supabase setup
 
