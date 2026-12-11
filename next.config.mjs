@@ -9,7 +9,7 @@ const nextConfig = {
     serverActions: { bodySizeLimit: "10mb" },
     // Share-image routes read fonts/placeholders, and the upload route the watermark logo, from disk at runtime.
     outputFileTracingIncludes: {
-      "/**": ["./assets/fonts/**/*", "./public/placeholders/**/*"],
+      "/**": ["./assets/fonts/**/*", "./assets/banner/**/*", "./public/placeholders/**/*"],
       "/api/admin/upload": ["./lib/watermark/**"],
     },
   },

@@ -122,13 +122,13 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
               All photos – with watermark ({p.images.length})
             </Dropdown.Item>
             <Dropdown.Separator className="my-0.5 h-px bg-gold/15" />
-            {(["was", "sale"] as const).map((type) => (
+            {(["fbad", "was", "sale"] as const).map((type) => (
               <Dropdown.Item
                 key={type}
                 onSelect={() => run("Banner saved", "Couldn't make the banner — try again.", () => downloadBanner(p.id, p.slug, type))}
                 className={itemCls}
               >
-                {type === "was" ? "Banner + Was Price" : "Banner + Sale Price"}
+                {type === "fbad" ? "Banner (Facebook Ads)" : type === "was" ? "Banner + Was Price" : "Banner + Sale Price"}
               </Dropdown.Item>
             ))}
             <Dropdown.Separator className="my-0.5 h-px bg-gold/15" />

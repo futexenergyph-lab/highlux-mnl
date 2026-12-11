@@ -103,10 +103,10 @@ export async function downloadCover(productId: string, name: string, onWatermark
 }
 
 /** Builds a banner JPEG for a product ("was": 9:16 Was Price, "sale": square Sale Price) and saves it. */
-export async function downloadBanner(productId: string, name: string, type: "was" | "sale"): Promise<"done" | "cancelled"> {
+export async function downloadBanner(productId: string, name: string, type: "was" | "sale" | "fbad"): Promise<"done" | "cancelled"> {
   const res = await fetch(`/api/admin/banner?id=${encodeURIComponent(productId)}&type=${type}`);
   if (!res.ok) throw new Error("banner failed");
-  return saveFiles([new File([await res.blob()], `${name}-${type}-banner.jpg`, { type: "image/jpeg" })]);
+  return saveFiles([new File([await res.blob()], type === "fbad" ? `${name}-facebook-ad.jpg` : `${name}-${type}-banner.jpg`, { type: "image/jpeg" })]);
 }
 
 export function DownloadPhotosButton({ images, name }: { images: { url: string }[]; name: string }) {

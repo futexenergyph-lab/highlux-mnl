@@ -1,6 +1,7 @@
 import { assertStaff } from "@/lib/admin/auth";
 import { getAdminRepo } from "@/lib/admin/repo";
-import { renderCoverSquare, renderMineStealBanner, renderSalePriceBanner, renderWasPriceBanner } from "@/lib/banner";
+import { flashWindows, liveSales, withFlashPrice } from "@/lib/flash/pricing";
+import { renderCoverSquare, renderFacebookAdBanner, renderMineStealBanner, renderSalePriceBanner, renderWasPriceBanner } from "@/lib/banner";
 import { getFlashRepo } from "@/lib/flash/repo";
 
 export const runtime = "nodejs";
@@ -25,6 +26,15 @@ export async function GET(req: Request) {
     const out = await renderMineStealBanner(p, item.salePrice, item.stealPrice);
     return new Response(new Uint8Array(out.jpg), {
       headers: { "content-type": "image/jpeg", "x-clean": out.clean ? "1" : "0", "content-disposition": `attachment; filename="${p.slug}-mine-steal.jpg"`, "cache-control": "private, no-store" },
+    });
+  }
+  if (q.get("type") === "fbad") {
+    // Facebook Ads banner: the price shown on the site (flash price while a sale runs) and the was price.
+    const live = withFlashPrice(p, liveSales(await flashWindows(true)));
+    const was = Math.max(p.compareAtPrice ?? 0, live.flashSale ? p.price : 0) || null;
+    const out = await renderFacebookAdBanner(p, live.price, was);
+    return new Response(new Uint8Array(out.jpg), {
+      headers: { "content-type": "image/jpeg", "x-clean": out.clean ? "1" : "0", "content-disposition": `attachment; filename="${p.slug}-facebook-ad.jpg"`, "cache-control": "private, no-store" },
     });
   }
   if (q.get("type") === "cover") {

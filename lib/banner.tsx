@@ -202,3 +202,48 @@ export async function renderMineStealBanner(p: Product, mine: number, steal: num
   const jpg = await sharp(Buffer.from(await png.arrayBuffer())).flatten({ background: "#ffffff" }).jpeg({ quality: 92, mozjpeg: true }).toBuffer();
   return { jpg, clean: !!clean };
 }
+
+const RIBBON_H = 360;
+const RIBBON_TOP = SQ - RIBBON_H - 6;
+let ribbon: Promise<string> | undefined;
+let priceSerif: Promise<Buffer> | undefined;
+
+/**
+ * "Banner (Facebook Ads)": square 1080×1080 JPEG — the cover photo full size (no watermark when a clean copy exists)
+ * with the HL gold-and-red ribbon at the bottom: Was Price (struck in red) on the left, Sale Price on the right.
+ */
+export async function renderFacebookAdBanner(p: Product, sale: number, was: number | null): Promise<{ jpg: Buffer; clean: boolean }> {
+  const url = p.images[0]?.url;
+  const clean = await cleanPhoto(url);
+  const raw = clean ?? (await firstPhoto(url));
+  const photo = raw ? `data:image/jpeg;base64,${(await fitPhoto(raw, SQ, SQ)).toString("base64")}` : null;
+  const band = await (ribbon ??= readFile(join(process.cwd(), "assets/banner/fb-ads-ribbon.png")).then((b) => `data:image/png;base64,${b.toString("base64")}`));
+  const serif = await (priceSerif ??= readFile(join(process.cwd(), "assets/fonts/LiberationSerif-BoldItalic.ttf")));
+  const saleText = formatPHP(sale);
+  const wasText = was && was > sale ? formatPHP(was) : null;
+  const size = (t: string) => Math.min(92, Math.floor(400 / (t.length * 0.5)));
+  // Price spaces on the ribbon (measured on the artwork): left half centred at x≈310, right at x≈790, y≈205–275.
+  const priceRow = { position: "absolute" as const, top: RIBBON_TOP + 192, height: 92, display: "flex", alignItems: "center", justifyContent: "center" };
+  const png = new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#e9e4da" }}>
+        {photo && <img src={photo} width={SQ} height={SQ} alt="" style={{ position: "absolute", top: 0, left: 0 }} />}
+        <img src={band} width={SQ} height={RIBBON_H} alt="" style={{ position: "absolute", top: RIBBON_TOP, left: 0 }} />
+        {wasText && (
+          <div style={{ ...priceRow, left: 110, width: 400 }}>
+            <div style={{ display: "flex", position: "relative", fontFamily: "PriceSerif", fontWeight: 700, fontSize: size(wasText), color: "#fbf3e2", textShadow: "0 3px 6px rgba(0,0,0,0.55)" }}>
+              {wasText}
+              <div style={{ position: "absolute", left: -8, right: -8, top: "54%", height: 6, background: "#e0202b", transform: "rotate(-5deg)", boxShadow: "0 1px 3px rgba(0,0,0,0.4)" }} />
+            </div>
+          </div>
+        )}
+        <div style={{ ...priceRow, left: 580, width: 420 }}>
+          <div style={{ display: "flex", fontFamily: "PriceSerif", fontWeight: 700, fontSize: size(saleText), color: "#c8101c", textShadow: "0 2px 3px rgba(80,0,0,0.35)" }}>{saleText}</div>
+        </div>
+      </div>
+    ),
+    { width: SQ, height: SQ, fonts: [...(await bannerFonts()), { name: "PriceSerif", data: serif, weight: 700, style: "normal" }] },
+  );
+  const jpg = await sharp(Buffer.from(await png.arrayBuffer())).flatten({ background: "#ffffff" }).jpeg({ quality: 92, mozjpeg: true }).toBuffer();
+  return { jpg, clean: !!clean };
+}
