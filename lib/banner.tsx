@@ -213,6 +213,21 @@ const k = (n: number) => Math.round(n * K);
 let ribbon: Promise<string> | undefined;
 let priceSerif: Promise<Buffer> | undefined;
 
+// The photo is shown a bit smaller at the top so the piece ends above the ribbon (whose top is at y≈830);
+// the side and bottom strips behind it are a soft blurred copy of the same photo.
+const LIFTED = 930;
+async function liftedPhoto(raw: Buffer): Promise<Buffer> {
+  const fg = await fitPhoto(raw, LIFTED, LIFTED);
+  return sharp(raw)
+    .rotate()
+    .resize(SQ, SQ, { fit: "cover" })
+    .blur(40)
+    .modulate({ brightness: 0.97 })
+    .composite([{ input: fg, left: Math.round((SQ - LIFTED) / 2), top: 0 }])
+    .jpeg({ quality: 92 })
+    .toBuffer();
+}
+
 /**
  * "Banner (Facebook Ads)": square 1080×1080 JPEG — the cover photo full size (no watermark when a clean copy exists)
  * with the HL gold-and-red ribbon at the bottom: Was Price (struck in red) on the left, Sale Price on the right.
@@ -221,7 +236,7 @@ export async function renderFacebookAdBanner(p: Product, sale: number, was: numb
   const url = p.images[0]?.url;
   const clean = await cleanPhoto(url);
   const raw = clean ?? (await firstPhoto(url));
-  const photo = raw ? `data:image/jpeg;base64,${(await fitPhoto(raw, SQ, SQ)).toString("base64")}` : null;
+  const photo = raw ? `data:image/jpeg;base64,${(await liftedPhoto(raw)).toString("base64")}` : null;
   const band = await (ribbon ??= readFile(join(process.cwd(), "assets/banner/fb-ads-ribbon.png")).then((b) => `data:image/png;base64,${b.toString("base64")}`));
   const serif = await (priceSerif ??= readFile(join(process.cwd(), "assets/fonts/LiberationSerif-BoldItalic.ttf")));
   const saleText = formatPHP(sale);

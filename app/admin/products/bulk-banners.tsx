@@ -19,7 +19,7 @@ export interface BannerItem {
 /** "Download Image Request" tab: tick pieces (filtered by the search/category above) and download their banners in one go. */
 export function BulkBanners({ items }: { items: BannerItem[] }) {
   const [onlyDiscounted, setOnlyDiscounted] = React.useState(true);
-  const [type, setType] = React.useState<"sale" | "was">("sale");
+  const [type, setType] = React.useState<"sale" | "was" | "fbad">("sale");
   const shown = items.filter((i) => !onlyDiscounted || (i.was != null && i.was > i.price));
   const [picked, setPicked] = React.useState<Set<string>>(new Set());
   const [state, setState] = React.useState<{ kind: "idle" } | { kind: "busy"; done: number; total: number } | { kind: "done"; n: number } | { kind: "error"; msg: string }>({ kind: "idle" });
@@ -51,7 +51,7 @@ export function BulkBanners({ items }: { items: BannerItem[] }) {
             const it = list[k];
             const res = await fetch(`/api/admin/banner?id=${encodeURIComponent(it.id)}&type=${type}`);
             if (!res.ok) throw new Error(it.title);
-            files[k] = new File([await res.blob()], `${String(k + 1).padStart(2, "0")}-${it.slug}-${type}-banner.jpg`, { type: "image/jpeg" });
+            files[k] = new File([await res.blob()], `${String(k + 1).padStart(2, "0")}-${it.slug}-${type === "fbad" ? "facebook-ad" : `${type}-banner`}.jpg`, { type: "image/jpeg" });
             setState({ kind: "busy", done: ++done, total: list.length });
           }
         }),
@@ -72,9 +72,10 @@ export function BulkBanners({ items }: { items: BannerItem[] }) {
             <input type="checkbox" checked={onlyDiscounted} onChange={(e) => setOnlyDiscounted(e.target.checked)} className="h-4 w-4 accent-[#b08d3e]" />
             Only discounted pieces (with a Was price)
           </label>
-          <select value={type} onChange={(e) => setType(e.target.value as "sale" | "was")} className={`${inputCls} w-auto`} aria-label="Banner type">
+          <select value={type} onChange={(e) => setType(e.target.value as "sale" | "was" | "fbad")} className={`${inputCls} w-auto`} aria-label="Banner type">
             <option value="sale">Banner + Sale Price (square)</option>
             <option value="was">Banner + Was Price (9:16)</option>
+            <option value="fbad">Banner (Facebook Ads)</option>
           </select>
         </div>
         <div className="flex flex-wrap items-center gap-3">
