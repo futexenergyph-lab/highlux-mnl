@@ -56,7 +56,9 @@ function facebookPost(p: MenuProduct) {
     "Meet-up and nationwide shipping available.",
     "",
     "HIGHLUX is an independent luxury reseller and is not affiliated with or endorsed by the brand featured.",
-  ].join("\n");
+  ]
+    .map((line) => (line.startsWith("🔗") ? line : stripBrand(line, brand, p.brandSlug ?? "")))
+    .join("\n");
 }
 
 const itemCls = "cursor-pointer px-3 py-1.5 text-[0.8rem] leading-snug text-cream outline-none data-[highlighted]:bg-gold/10 data-[highlighted]:text-gold-light data-[disabled]:cursor-default data-[disabled]:opacity-40";

@@ -27,9 +27,12 @@ export function stripBrand(text: string, brand: string, brandSlug: string): stri
     .join("\n");
 }
 
-/** "rimowa-aluminum-cabin-size-luggage" → "aluminum-cabin-size-luggage". */
+/** "rimowa-aluminum-cabin-size-luggage" → "aluminum-cabin-size-luggage" (the brand is removed wherever it appears in the link). */
 export function brandlessSlug(p: { slug: string; brand: string; brandSlug: string }): string {
-  const prefixes = [p.brandSlug, ...(ALIASES[p.brandSlug] ?? []).map((a) => a.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))].filter(Boolean);
-  for (const pre of prefixes) if (p.slug.startsWith(`${pre}-`) && p.slug.length > pre.length + 1) return p.slug.slice(pre.length + 1);
-  return p.slug;
+  const slugify = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const names = [p.brandSlug, slugify(p.brand), ...(ALIASES[p.brandSlug] ?? []).map(slugify)].filter(Boolean).sort((a, b) => b.length - a.length);
+  let out = `-${p.slug}-`;
+  for (const n of names) out = out.split(`-${n}-`).join("-");
+  out = out.replace(/-+/g, "-").replace(/^-|-$/g, "");
+  return out || p.slug;
 }
