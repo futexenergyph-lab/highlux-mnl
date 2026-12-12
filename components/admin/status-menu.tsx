@@ -5,7 +5,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Check, Loader2, MoreVertical, Trash2 } from "lucide-react";
 import { deleteProductAction, setProductStatusAction } from "@/app/admin/products/actions";
 import { captionWithLink, copyText } from "@/lib/client/clipboard";
-import { brandlessSlug } from "@/lib/brandless";
+import { brandlessSlug, stripBrand } from "@/lib/brandless";
 import { formatPHP } from "@/lib/utils";
 import { CONDITION_LABELS, INCLUSION_LABELS, type ConditionGrade, type Inclusion, type ProductStatus } from "@/lib/types";
 import { boldText } from "@/lib/client/fancy-text";
@@ -43,7 +43,7 @@ function facebookPost(p: MenuProduct) {
   const path = `/${p.category}/${brandlessSlug({ slug: p.slug, brand, brandSlug: p.brandSlug ?? "" })}`;
   const condition = p.condition ? CONDITION_LABELS[p.condition] : "";
   return [
-    boldText(p.title.trim()),
+    boldText(stripBrand(p.title.trim(), brand, p.brandSlug ?? "")),
     "",
     ...(condition ? [`• Condition: ${condition.charAt(0) + condition.slice(1).toLowerCase()}`] : []),
     `• Inclusions: ${inclusionList(p.inclusions ?? [])}`,
