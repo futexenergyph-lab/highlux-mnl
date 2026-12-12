@@ -144,7 +144,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: { s
         </div>
       )}
       {!big && badge(p)}
-      <StatusMenu product={{ id: p.id, title: p.title, status: p.status, category: p.category, slug: p.slug, description: p.description, images: p.images, price: withFlashPrice(p, liveNow).price, brand: p.brand, brandSlug: p.brandSlug, eventShare: eventShareFor(p) }} />
+      <StatusMenu product={{ id: p.id, title: p.title, status: p.status, category: p.category, slug: p.slug, description: p.description, images: p.images, price: withFlashPrice(p, liveNow).price, brand: p.brand, brandSlug: p.brandSlug, condition: p.condition, inclusions: p.inclusions, eventShare: eventShareFor(p) }} />
     </li>
   );
   const qs = (s: string) => `/admin/products?status=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}${searchParams.category ? `&category=${searchParams.category}` : ""}${sort !== "newest" ? `&sort=${sort}` : ""}`;

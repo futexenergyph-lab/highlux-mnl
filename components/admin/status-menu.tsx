@@ -5,9 +5,10 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Check, Loader2, MoreVertical, Trash2 } from "lucide-react";
 import { deleteProductAction, setProductStatusAction } from "@/app/admin/products/actions";
 import { captionWithLink, copyText } from "@/lib/client/clipboard";
-import { brandlessSlug, stripBrand } from "@/lib/brandless";
+import { brandlessSlug } from "@/lib/brandless";
 import { formatPHP } from "@/lib/utils";
-import type { ProductStatus } from "@/lib/types";
+import { CONDITION_LABELS, INCLUSION_LABELS, type ConditionGrade, type Inclusion, type ProductStatus } from "@/lib/types";
+import { boldText } from "@/lib/client/fancy-text";
 import { ProductHistoryDialog } from "./product-history";
 import { downloadBanner, downloadCover, downloadPhotos } from "./download-photos-button";
 
@@ -24,7 +25,38 @@ export interface MenuProduct {
   price?: number;
   brand?: string;
   brandSlug?: string;
+  condition?: ConditionGrade;
+  inclusions?: Inclusion[];
   eventShare?: { label: string; path: string; text: string } | null;
+}
+
+/** "Box, dust bag and strap" — first item capitalised, the rest lower case. */
+function inclusionList(list: Inclusion[]) {
+  const names = list.map((x, i) => (i === 0 ? INCLUSION_LABELS[x] : INCLUSION_LABELS[x].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())));
+  if (!names.length) return "None";
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** "Copy + Link (Facebook)": bold title, condition / inclusions, bold price, brand-free link and the reseller note. */
+function facebookPost(p: MenuProduct) {
+  const brand = p.brand ?? "";
+  const path = `/${p.category}/${brandlessSlug({ slug: p.slug, brand, brandSlug: p.brandSlug ?? "" })}`;
+  const condition = p.condition ? CONDITION_LABELS[p.condition] : "";
+  return [
+    boldText(p.title.trim()),
+    "",
+    ...(condition ? [`• Condition: ${condition.charAt(0) + condition.slice(1).toLowerCase()}`] : []),
+    `• Inclusions: ${inclusionList(p.inclusions ?? [])}`,
+    "• Third-party authentication available",
+    "",
+    ...(p.price != null ? [boldText(`Price: ${formatPHP(p.price)}`), ""] : []),
+    "View actual photos and complete product details:",
+    `🔗 ${window.location.origin}${path}`,
+    "",
+    "Meet-up and nationwide shipping available.",
+    "",
+    "HIGHLUX is an independent luxury reseller and is not affiliated with or endorsed by the brand featured.",
+  ].join("\n");
 }
 
 const itemCls = "cursor-pointer px-3 py-1.5 text-[0.8rem] leading-snug text-cream outline-none data-[highlighted]:bg-gold/10 data-[highlighted]:text-gold-light data-[disabled]:cursor-default data-[disabled]:opacity-40";
@@ -176,13 +208,8 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
             </Dropdown.Item>
             <Dropdown.Item
               onSelect={async () => {
-                const brand = p.brand ?? "";
-                const bs = p.brandSlug ?? "";
-                const body = stripBrand(p.description?.trim() || p.title, brand, bs);
-                const price = p.price != null ? `\n\n${formatPHP(p.price)}` : "";
-                const path = `/${p.category}/${brandlessSlug({ slug: p.slug, brand, brandSlug: bs })}`;
-                await copyText(`${body}${price}\n\nSee details here: ${window.location.origin}${path}`);
-                done("Copied (no brand)");
+                await copyText(facebookPost(p));
+                done("Facebook post copied");
               }}
               className={itemCls}
             >
