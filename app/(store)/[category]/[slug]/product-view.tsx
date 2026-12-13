@@ -48,13 +48,19 @@ export async function productMetadata(params: Params, regular = false): Promise<
   const flash = p.status !== "sold" && (g || p.flashSale);
   const priceText = g ? `FLASH SALE — Was ${formatPHP(g.was)}, Mine ${formatPHP(g.mine)}${g.steal ? `, Steal ${formatPHP(g.steal)}` : ""}` : `${flash ? "FLASH SALE — " : ""}${formatPHP(p.price)}`;
   const description = `${p.status === "sold" ? "SOLD — " : ""}${p.title} in ${CONDITION_LABELS[p.condition]} condition. ${priceText}. 100% authentic, nationwide shipping from Manila.`;
+  // Preview picture: its address carries a code of everything drawn on it (price, was price, flash sale, sold…),
+  // so Facebook / Messenger fetch a new picture whenever that changes instead of showing a saved old one.
+  const drawn = JSON.stringify([p.title, p.price, p.compareAtPrice, p.status, p.condition, p.images[0]?.url, p.brand, g, !!p.flashSale, regular]);
+  let h = 5381;
+  for (let i = 0; i < drawn.length; i++) h = ((h * 33) ^ drawn.charCodeAt(i)) >>> 0;
+  const image = { url: `/api/og/${params.category}/${params.slug}?v=${h.toString(36)}${regular ? "&regular=1" : ""}`, width: 1200, height: 630, alt: p.title };
   return {
     title: p.title,
     description,
     alternates: { canonical: productHref(p) },
     ...(regular ? { robots: { index: false } } : {}),
-    openGraph: { title: g ? `⚡ FLASH SALE · ${p.title} — Mine ${formatPHP(g.mine)}` : `${flash ? "⚡ FLASH SALE · " : ""}${p.title} — ${formatPHP(p.price)}`, description, url: hide ? `/${params.category}/${params.slug}` : regular ? `${productHref(p)}/regular` : productHref(p), type: "website" },
-    twitter: { card: "summary_large_image" },
+    openGraph: { title: g ? `⚡ FLASH SALE · ${p.title} — Mine ${formatPHP(g.mine)}` : `${flash ? "⚡ FLASH SALE · " : ""}${p.title} — ${formatPHP(p.price)}`, description, url: hide ? `/${params.category}/${params.slug}` : regular ? `${productHref(p)}/regular` : productHref(p), type: "website", images: [image] },
+    twitter: { card: "summary_large_image", images: [image] },
   };
 }
 
