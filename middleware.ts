@@ -7,6 +7,8 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
+  // Visitors who aren't signed in have no Supabase cookie: nothing to refresh, so skip the call to Supabase.
+  if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return response;
 
   const supabase = createServerClient(url, key, {
     cookies: {

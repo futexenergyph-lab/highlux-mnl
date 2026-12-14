@@ -14,6 +14,11 @@ const nextConfig = {
     },
   },
   images: {
+    // Product photos never change at the same address (a new upload gets a new name), so keep each resized copy
+    // for 31 days instead of re-making it every hour (Supabase only says "1 hour"), and make fewer sizes.
+    minimumCacheTTL: 2678400,
+    deviceSizes: [640, 828, 1080, 1200, 1920],
+    imageSizes: [64, 128, 256, 384],
     dangerouslyAllowSVG: true,
     contentDispositionType: "attachment",
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",

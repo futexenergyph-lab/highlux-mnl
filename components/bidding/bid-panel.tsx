@@ -32,8 +32,17 @@ export function BidPanel({ initial, signedIn, loginHref }: { initial: PublicAuct
 
   React.useEffect(() => {
     if (a.phase === "ended" || a.phase === "cancelled") return;
-    const t = setInterval(refresh, 4000);
-    return () => clearInterval(t);
+    // Live: every 4 s; not started yet: every 30 s. Paused while the tab/app is in the background, refreshed on return.
+    const every = a.phase === "live" ? 4000 : 30000;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, every);
+    const back = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", back);
+    };
   }, [a.phase, refresh]);
 
   const submit = async (value: number) => {
