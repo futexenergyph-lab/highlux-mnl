@@ -5,12 +5,12 @@ import type { CheckoutSettings } from "@/lib/checkout/settings";
 import { ORDER_STATUS_LABELS, amountDueNow, type OrderDetail } from "@/lib/orders/types";
 import { formatPHP } from "@/lib/utils";
 
-/** Sends via Resend's HTTP API. Without RESEND_API_KEY, logs instead (local dev). */
-export async function sendEmail(to: string, subject: string, html: string) {
+/** Sends via Resend's HTTP API. Without RESEND_API_KEY, logs instead (local dev). Returns whether it was sent. */
+export async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.info(`[email:dev] to=${to} subject="${subject}" (set RESEND_API_KEY to send)`);
-    return;
+    return false;
   }
   // Never let email trouble fail an order or payment.
   try {
@@ -20,8 +20,10 @@ export async function sendEmail(to: string, subject: string, html: string) {
       body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${site.name} <orders@highluxmnl.com>`, to, subject, html }),
     });
     if (!res.ok) console.error(`[email] send failed ${res.status}: ${await res.text().catch(() => "")}`);
+    return res.ok;
   } catch (e) {
     console.error("[email] send failed", e);
+    return false;
   }
 }
 
@@ -133,4 +135,18 @@ export function staffNotificationEmail(o: OrderDetail, event: string) {
       `<p>${esc(o.fullName)} · ${esc(o.email)} · ${esc(o.phone)}</p><p>Status: ${ORDER_STATUS_LABELS[o.status]} · ${PAYMENT_LABELS[o.paymentMethod]} · ${o.paymentPlan === "layaway" ? "Layaway" : "Full payment"} · ${FULFILLMENT_LABELS[o.fulfillment]}</p>${itemsTable(o)}`,
     ),
   };
+}
+
+/** Account emails sent by us (not Supabase's mailer): confirm a new account, or a one-tap sign-in link. */
+export function accountLinkEmail(kind: "signup" | "magiclink", link: string, name?: string) {
+  const hi = name ? `<p>Hi ${esc(name.split(" ")[0])},</p>` : "";
+  return kind === "signup"
+    ? {
+        subject: `Confirm your ${site.name} account`,
+        html: layout("Welcome to HIGHLUX.", `${hi}<p>Tap the button below to confirm your email and activate your account.</p>${button(link, "Confirm my account")}<p style="font-size:12px">If you didn&rsquo;t sign up, you can ignore this email.</p>`),
+      }
+    : {
+        subject: `Your ${site.name} sign-in link`,
+        html: layout("Sign in to HIGHLUX.", `${hi}<p>Tap the button below to sign in. The link works once and expires in an hour.</p>${button(link, "Sign in")}<p style="font-size:12px">If you didn&rsquo;t ask for this, you can ignore this email.</p>`),
+      };
 }

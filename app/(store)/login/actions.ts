@@ -9,12 +9,41 @@ import { site } from "@/lib/site";
 import { isStaffAccount } from "@/lib/admin/auth";
 import { rememberNext } from "@/lib/auth/next-cookie";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { accountLinkEmail, sendEmail } from "@/lib/email";
 import { safeName, uploadPrivate } from "@/lib/media";
 import { ID_TYPES, saveMemberDetails } from "@/lib/members";
 
 export type AuthState = { error?: string; message?: string; field?: string; done?: boolean } | null;
 
 /** Absolute callback URL on whatever host the customer is using (preview deploys included). */
+/**
+ * Makes the account email link ourselves (Supabase admin API, no Supabase email) and sends it through Resend,
+ * so a broken or rate-limited Supabase mailer can't stop sign-ups. Returns the user, or an error message.
+ */
+async function sendOwnLink(kind: "signup" | "magiclink", addr: string, next: string, extra?: { password: string; data: Record<string, string> }) {
+  const admin = createAdminClient();
+  let linkType: "signup" | "magiclink" = kind;
+  let { data, error } =
+    kind === "signup"
+      ? await admin.auth.admin.generateLink({ type: "signup", email: addr, password: extra!.password, options: { data: extra!.data } })
+      : await admin.auth.admin.generateLink({ type: "magiclink", email: addr });
+  // Someone who signed up before but never confirmed (e.g. the old confirmation email failed): reuse that account
+  // with the new password and details, and send them a link that confirms it.
+  if (kind === "signup" && error && /already (been )?registered|already exists/i.test(error.message)) {
+    const again = await admin.auth.admin.generateLink({ type: "magiclink", email: addr });
+    if (again.error || !again.data.user || again.data.user.email_confirmed_at) return { error: error.message };
+    await admin.auth.admin.updateUserById(again.data.user.id, { password: extra!.password, user_metadata: extra!.data });
+    ({ data, error } = again);
+    linkType = "magiclink";
+  }
+  if (error || !data.user || !data.properties?.hashed_token) return { error: error?.message ?? "Couldn't make the link." };
+  const origin = headers().get("origin") ?? site.url;
+  const link = `${origin}/auth/callback?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=${linkType}&next=${encodeURIComponent(next)}`;
+  const mail = accountLinkEmail(kind, link, extra?.data.full_name);
+  const sent = await sendEmail(addr, mail.subject, mail.html);
+  return { user: data.user, sent, reused: linkType !== kind };
+}
+
 function callbackUrl(next: string) {
   const origin = headers().get("origin") ?? site.url;
   return `${origin}/auth/callback?next=${encodeURIComponent(next)}`;
@@ -119,24 +148,29 @@ export async function signUpAction(_prev: AuthState, form: FormData): Promise<Au
     redirect(next);
   }
 
-  const { data, error } = await createClient().auth.signUp({
-    email: v.email,
-    password: v.password,
-    options: { data: { full_name: v.fullName, phone: `+63${v.phone}` }, emailRedirectTo: callbackUrl(next) },
-  });
-  if (error) return { error: friendly(error.message) };
-  // With "Confirm email" on, an address that's already registered comes back with no identities.
-  if (!data.user || !data.user.identities?.length) return { error: "An account with this email already exists. Sign in instead." };
+  // The account is made with the admin API and the confirmation email goes out through Resend (not Supabase's mailer).
+  const made = await sendOwnLink("signup", v.email, next, { password: v.password, data: { full_name: v.fullName, phone: `+63${v.phone}` } });
+  if ("error" in made) {
+    if (/already (been )?registered|already exists/i.test(made.error ?? "")) return { error: "An account with this email already exists. Sign in instead." };
+    return { error: friendly(made.error ?? "Couldn't create the account.") };
+  }
+  const user = made.user;
   try {
-    await saveMemberDetails(details(data.user.id, await storeId(data.user.id)));
+    await saveMemberDetails(details(user.id, await storeId(user.id)));
   } catch (e) {
     console.error("[signup] member details failed", e);
     // Don't leave a half-made account behind; the person can simply try again.
-    await createAdminClient().auth.admin.deleteUser(data.user.id).catch(() => {});
+    await createAdminClient().auth.admin.deleteUser(user.id).catch(() => {});
     return { error: "We couldn't save your details. Please try again in a moment." };
   }
   rememberNext(next);
-  if (!data.session) return { message: `Almost done! We sent a confirmation link to ${v.email}. Open it to activate your account, then sign in.`, done: true };
+  if (!made.sent && made.reused) return { error: "We couldn't send the confirmation email. Please try again in a few minutes." };
+  if (made.sent) return { message: `Almost done! We sent a confirmation link to ${v.email}. Open it to activate your account, then sign in.`, done: true };
+  // The email couldn't be sent: activate the account now and sign the person in, rather than leave them stuck.
+  console.error("[signup] confirmation email not sent; activating account directly", v.email);
+  await createAdminClient().auth.admin.updateUserById(user.id, { email_confirm: true }).catch(() => {});
+  const { error: signInError } = await createClient().auth.signInWithPassword({ email: v.email, password: v.password });
+  if (signInError) return { message: "Your account is ready. Please sign in with your email and password.", done: true };
   redirect(next);
 }
 
@@ -147,6 +181,12 @@ export async function magicLinkAction(_prev: AuthState, form: FormData): Promise
   if (mode === "off") return unavailable();
   if (mode === "demo") return { message: "Demo mode: email links aren't sent. Sign in with your password instead." };
   const next = safeNext(form.get("next") as string);
+  // Our own link through Resend first; Supabase's mailer only as a fallback (e.g. a new address).
+  const own = await sendOwnLink("magiclink", parsed.data.email, next).catch(() => null);
+  if (own && "sent" in own && own.sent) {
+    rememberNext(next);
+    return { message: `Check ${parsed.data.email} — we sent you a secure sign-in link.` };
+  }
   const { error } = await createClient().auth.signInWithOtp({
     email: parsed.data.email,
     options: { emailRedirectTo: callbackUrl(next), shouldCreateUser: true },
