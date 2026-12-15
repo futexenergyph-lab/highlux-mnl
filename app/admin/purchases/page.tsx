@@ -14,9 +14,11 @@ export const metadata = { title: "Purchase records" };
 const manilaDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
 
 export default async function PurchasesPage({ searchParams }: { searchParams: { from?: string; to?: string; q?: string; range?: string; saved?: string; updated?: string; capital?: string; returned?: string } }) {
-  await requireStaff("/admin/purchases");
+  const staff = await requireStaff("/admin/purchases");
+  // Capital and net profit are for owners only: other admins see selling data without them.
+  const owner = staff.owner;
   const repo = await getAdminRepo();
-  const [orders, products] = await Promise.all([repo.listOrders().then(withListingCapital), repo.listProducts()]);
+  const [orders, products] = await Promise.all([repo.listOrders().then((list) => (owner ? withListingCapital(list) : list.map((o) => ({ ...o, capital: null })))), repo.listProducts()]);
   // Stock on hand right now (not tied to the date range above).
   const available = products.filter((p) => p.status === "available");
   const availableValue = available.reduce((s, p) => s + p.price, 0);
@@ -94,8 +96,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: { 
       <dl className="mb-2 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           ["Sales (items)", formatPHP(sales)],
-          ["Capital", formatPHP(capitalTotal)],
-          ["Net profit", formatPHP(profit)],
+          ...(owner ? [["Capital", formatPHP(capitalTotal)], ["Net profit", formatPHP(profit)]] : []),
           ["Pieces sold", String(itemsSold)],
           ["Orders", String(orderCount)],
           ["Shipping collected", formatPHP(shipping)],
@@ -111,7 +112,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: { 
       </dl>
 
       <p className="mb-6 text-xs text-cream-dim">
-        Available listings = pieces for sale on the site right now (any date range) · value = their listed prices. Net profit = selling price − capital{missingCapital > 0 ? ` · ${missingCapital} sale${missingCapital === 1 ? "" : "s"} without capital yet (tap ✎ to add)` : ""}.
+        Available listings = pieces for sale on the site right now (any date range) · value = their listed prices{owner ? ". Net profit = selling price − capital" : ""}{owner && missingCapital > 0 ? ` · ${missingCapital} sale${missingCapital === 1 ? "" : "s"} without capital yet (tap ✎ to add)` : ""}.
       </p>
 
       {rows.length === 0 ? (
@@ -154,7 +155,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: { 
             <table className="w-full text-sm">
               <thead className="text-left text-[0.65rem] uppercase tracking-[0.14em] text-gold">
                 <tr className="border-b border-gold/15">
-                  {["Date paid", "Order", "Customer", "Item", "Price", "Capital", "Net profit", "Payment", "Delivery", "Status", ""].map((h) => <th key={h} className="whitespace-nowrap p-3 font-normal">{h}</th>)}
+                  {["Date paid", "Order", "Customer", "Item", "Price", ...(owner ? ["Capital", "Net profit"] : []), "Payment", "Delivery", "Status", ""].map((h) => <th key={h} className="whitespace-nowrap p-3 font-normal">{h}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gold/10">
@@ -174,8 +175,8 @@ export default async function PurchasesPage({ searchParams }: { searchParams: { 
                       </div>
                     </td>
                     <td className="whitespace-nowrap p-3 tabular-nums text-cream">{formatPHP(r.price)}</td>
-                    <td className="whitespace-nowrap p-3 tabular-nums text-cream-muted">{r.capital != null ? formatPHP(r.capital) : "—"}</td>
-                    <td className={`whitespace-nowrap p-3 tabular-nums ${r.profit == null ? "text-cream-dim" : r.profit >= 0 ? "text-emerald-300" : "text-red-300"}`}>{r.profit != null ? formatPHP(r.profit) : "—"}</td>
+                    {owner && <td className="whitespace-nowrap p-3 tabular-nums text-cream-muted">{r.capital != null ? formatPHP(r.capital) : "—"}</td>}
+                    {owner && <td className={`whitespace-nowrap p-3 tabular-nums ${r.profit == null ? "text-cream-dim" : r.profit >= 0 ? "text-emerald-300" : "text-red-300"}`}>{r.profit != null ? formatPHP(r.profit) : "—"}</td>}
                     <td className="p-3 text-cream-muted">{r.payment}</td>
                     <td className="p-3 text-cream-muted">{r.delivery}</td>
                     <td className="whitespace-nowrap p-3 text-cream-muted">{r.status}</td>

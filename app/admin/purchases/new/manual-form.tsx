@@ -49,7 +49,7 @@ const item0Price = (items: ItemOption[], id?: string) => { const i = items.find(
 const money = (v: string) => v.replace(/[^\d.]/g, "");
 
 /** `presetAmount`: the price agreed elsewhere (e.g. a flash sale's Mine price), filled in instead of the listed price. */
-export function ManualPurchaseForm({ items = [], initial, preselect, presetAmount }: { items?: ItemOption[]; initial?: PurchaseInitial; preselect?: string; presetAmount?: string }) {
+export function ManualPurchaseForm({ items = [], initial, preselect, presetAmount, showCapital = true }: { items?: ItemOption[]; initial?: PurchaseInitial; preselect?: string; presetAmount?: string; showCapital?: boolean }) {
   const editing = !!initial;
   const [state, action] = useFormState<ManualState, FormData>(editing ? updatePurchaseAction : createManualPurchase, null);
   const [item, setItem] = React.useState<ItemOption | null>(() => items.find((i) => i.id === preselect) ?? null);
@@ -132,7 +132,7 @@ export function ManualPurchaseForm({ items = [], initial, preselect, presetAmoun
         </Field>
       )}
 
-      <Field
+      {showCapital && <Field
         label="Capital (₱) — what the item cost you"
         error={err("capital")}
         hint={
@@ -145,7 +145,7 @@ export function ManualPurchaseForm({ items = [], initial, preselect, presetAmoun
       >
         <input name="capital" inputMode="decimal" value={capital} onChange={(e) => setCapital(money(e.target.value))} className={inputCls} placeholder="e.g. 12000 (optional — add it later if you don't know yet)" />
         {item?.capital != null && capital === String(item.capital) && <span className="mt-1 block text-xs text-cream-dim">From the listing&rsquo;s capital.</span>}
-      </Field>
+      </Field>}
 
       {paymentEditable && (
         <Field label={editing ? (initial.hasProof ? "Replace proof of payment (optional)" : "Proof of payment") : mode === "cash" ? "Proof of payment (optional for cash)" : "Proof of payment"} error={err("proof")}>

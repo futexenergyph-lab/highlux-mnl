@@ -45,6 +45,9 @@ Phases 1–6 are done (catalog, shop, checkout/payments/layaway, accounts, admin
 **Products admin tabs**
 - Sort box (date, price, views); **Download Image Request** tab (bulk Sale/Was Price banners for ticked pieces); **Mens** tab (tick pieces → `products.for_men`; search "men/mens/men's" matches ticked pieces or whole-word "men" in the listing, never "womens").
 
+**Owner vs admin**
+- Owners (`profiles.is_owner`: Jeffrey, Lynette) see everything. Other admins/staff (e.g. Lalaine) can't see capital / net profit anywhere (product form, Purchase Records, order page, CSV), and their price / was-price edits and listing deletes become requests in `product_change_requests`, approved or rejected by an owner on **Approvals** (`app/admin/approvals`, owner-only tab with badge). `StaffUser.owner`, `assertOwner()` in `lib/admin/auth.ts`; before the SQL is run every admin counts as owner.
+
 **Members**
 - Full registration form with ID upload (private `member-ids` bucket).
 
@@ -52,7 +55,7 @@ Phases 1–6 are done (catalog, shop, checkout/payments/layaway, accounts, admin
 Next 14.2 caches server `fetch` forever on public pages (no cookies) even with `dynamic = "force-dynamic"`. `createAdminClient()` therefore forces `cache: "no-store"` — keep it, or new auction events/flash sales won't appear on /bidding, /flash-sale or the homepage. Intentional caching goes through `unstable_cache` (catalog, flash windows).
 
 ## Database migrations
-When adding a migration: add the file in `supabase/migrations/`, list it in README.md under "Added after launch", and run `npm run db:setup-sql` to regenerate `supabase/setup.sql`. Remind the owner to run the new file once in the Supabase SQL Editor. Latest so far: `20261206000025_flash_item_order.sql`.
+When adding a migration: add the file in `supabase/migrations/`, list it in README.md under "Added after launch", and run `npm run db:setup-sql` to regenerate `supabase/setup.sql`. Remind the owner to run the new file once in the Supabase SQL Editor. Latest so far: `20261215000026_owner_approvals.sql`.
 
 ## How to work with the owner
 - The owner works from a phone and is not a developer: explain results in plain language, short, no jargon.

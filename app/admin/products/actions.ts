@@ -2,6 +2,7 @@
 import { canonicalBrand } from "@/lib/brand-options";
 import { z } from "zod";
 import { assertStaff } from "@/lib/admin/auth";
+import { ApprovalSetupError, createRequest } from "@/lib/admin/approvals";
 import { AdminError, getAdminRepo } from "@/lib/admin/repo";
 import { refreshStorefront, saveProduct } from "@/lib/admin/service";
 import { logProductEvent, productHistory, statusText } from "@/lib/product-history";
@@ -48,17 +49,37 @@ const schema = z
   });
 
 export type ProductPayload = z.input<typeof schema>;
-export type SaveResult = { ok: true; id: string; url: string; warning?: string } | { ok: false; error: string; field?: string };
+export type SaveResult = { ok: true; id: string; url: string; warning?: string; pending?: string } | { ok: false; error: string; field?: string };
 
 export async function saveProductAction(payload: ProductPayload): Promise<SaveResult> {
-  await assertStaff();
+  const staff = await assertStaff();
   const parsed = schema.safeParse(payload);
   if (!parsed.success) {
     const i = parsed.error.issues[0];
     return { ok: false, error: i.message, field: String(i.path[0] ?? "") };
   }
   try {
-    const { capital, forMen, ...input } = parsed.data;
+    const { capital: typedCapital, forMen, ...typed } = parsed.data;
+    // Non-owners never see or change capital.
+    const capital = staff.owner ? typedCapital : undefined;
+    let input = typed;
+    let pending: string | undefined;
+    // Non-owners: a new price / was price on an existing listing waits for an owner's approval; the rest saves now.
+    const before = !staff.owner && typed.id ? await (await getAdminRepo()).getProduct(typed.id) : null;
+    if (before && (before.price !== typed.price || (before.compareAtPrice ?? null) !== (typed.compareAtPrice ?? null))) {
+      await createRequest({
+        productId: before.id,
+        kind: "price",
+        price: typed.price,
+        compareAtPrice: typed.compareAtPrice ?? null,
+        productTitle: before.title,
+        oldPrice: before.price,
+        oldCompareAtPrice: before.compareAtPrice ?? null,
+        requestedBy: staff.fullName ?? staff.email,
+      });
+      input = { ...typed, price: before.price, compareAtPrice: before.compareAtPrice ?? null };
+      pending = "The price change was sent to the owner for approval. Everything else is saved.";
+    }
     const p = await saveProduct(input, capital);
     // Mens Bag tick (same as the Mens tab). Never blocks the save.
     let menWarning: string | undefined;
@@ -68,8 +89,9 @@ export async function saveProductAction(payload: ProductPayload): Promise<SaveRe
         .then(() => refreshStorefront([p]))
         .catch((e) => (menWarning = e instanceof AdminError ? e.message : "The Mens Bag tick couldn't be saved."));
     }
-    return { ok: true, id: p.id, url: `/${p.category}/${p.slug}`, warning: p.capitalError ?? menWarning };
+    return { ok: true, id: p.id, url: `/${p.category}/${p.slug}`, warning: p.capitalError ?? menWarning, pending };
   } catch (e) {
+    if (e instanceof ApprovalSetupError) return { ok: false, error: "Price changes need the owner's approval, but approvals aren't set up yet. Ask the owner to run the latest SQL." };
     if (e instanceof AdminError) return { ok: false, error: e.message, field: e.code === "SLUG_TAKEN" ? "slug" : undefined };
     console.error("[admin] save product failed", e);
     return { ok: false, error: "Couldn't save. Please try again." };
@@ -104,10 +126,20 @@ export async function setForMenAction(id: string, value: boolean) {
   return { ok: true };
 }
 
-export async function deleteProductAction(id: string) {
-  await assertStaff();
+export async function deleteProductAction(id: string): Promise<{ ok?: true; pending?: string; error?: string }> {
+  const staff = await assertStaff();
   const repo = await getAdminRepo();
   const p = await repo.getProduct(id);
+  // Non-owners: the delete waits for an owner's approval.
+  if (!staff.owner) {
+    if (!p) return { error: "This piece no longer exists." };
+    try {
+      await createRequest({ productId: p.id, kind: "delete", price: null, compareAtPrice: null, productTitle: p.title, oldPrice: p.price, oldCompareAtPrice: p.compareAtPrice ?? null, requestedBy: staff.fullName ?? staff.email });
+    } catch {
+      return { error: "Deleting needs the owner's approval, but approvals aren't set up yet. Ask the owner to run the latest SQL." };
+    }
+    return { ok: true, pending: "Delete request sent to the owner for approval." };
+  }
   try {
     await repo.deleteProduct(id);
   } catch (e) {

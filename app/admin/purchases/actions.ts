@@ -45,11 +45,14 @@ const schema = z.object({
 
 /** Records an offline sale (meet-up, walk-in, chat) as a paid order: the item is marked sold and it shows in Purchase Records. */
 export async function createManualPurchase(_prev: ManualState, form: FormData): Promise<ManualState> {
+  let owner = false;
   try {
-    await assertStaff();
+    owner = (await assertStaff()).owner;
   } catch {
     return { error: "You don't have access to do this." };
   }
+  // Capital is owner-only: ignored when someone else records the sale.
+  if (!owner) form.delete("capital");
   const parsed = schema.safeParse(Object.fromEntries(form));
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -133,11 +136,13 @@ const editSchema = z.object({
 
 /** Edits a purchase record: buyer details and capital on any purchase; mode, amount and proof on manual sales. */
 export async function updatePurchaseAction(_prev: ManualState, form: FormData): Promise<ManualState> {
+  let owner = false;
   try {
-    await assertStaff();
+    owner = (await assertStaff()).owner;
   } catch {
     return { error: "You don't have access to do this." };
   }
+  if (!owner) form.delete("capital");
   const parsed = editSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -174,7 +179,8 @@ export async function updatePurchaseAction(_prev: ManualState, form: FormData): 
       fullName: v.name,
       phone: v.phone,
       ...(manual ? { address: v.address || null, notes, payment } : {}),
-      capital: v.capital,
+      // Non-owners can't see or change capital: leave it as it is.
+      ...(owner ? { capital: v.capital } : {}),
     });
   } catch (e) {
     if (e instanceof AdminError) return { error: e.message, field: e.message.includes("Capital") ? "capital" : undefined };

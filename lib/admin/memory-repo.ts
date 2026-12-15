@@ -92,6 +92,13 @@ export class MemoryAdminRepo implements AdminRepo {
     p.forMen = value;
   }
 
+  async setPrices(id: string, price: number, compareAtPrice: number | null) {
+    const p = this.s.products.find((x) => x.id === id);
+    if (!p) throw new AdminError("NOT_FOUND");
+    p.price = price;
+    p.compareAtPrice = compareAtPrice;
+  }
+
   async setProductStatus(id: string, status: ProductStatus) {
     const p = this.s.products.find((x) => x.id === id);
     if (!p) throw new AdminError("NOT_FOUND");

@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ExternalLink, Gavel, Gem, Home, Inbox, LayoutDashboard, LogOut, Menu, Package, Receipt, Settings, Users, Wallet, X, Zap } from "lucide-react";
+import { BellRing, ExternalLink, Gavel, Gem, Home, Inbox, LayoutDashboard, LogOut, Menu, Package, Receipt, Settings, Users, Wallet, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { signOutAction } from "@/app/(store)/login/actions";
 
@@ -18,11 +18,12 @@ const NAV = [
   { href: "/admin/customers", label: "Customers", Icon: Users },
   { href: "/admin/homepage", label: "Homepage", Icon: Home },
   { href: "/admin/settings", label: "Settings", Icon: Settings },
+  { href: "/admin/approvals", label: "Approvals", Icon: BellRing, badge: "approvals" as const, ownerOnly: true },
 ];
 
 interface Props {
-  user: { name: string; email: string; role: string };
-  badges: { proofs: number; toFulfil: number; consignments: number; review: number };
+  user: { name: string; email: string; role: string; owner?: boolean };
+  badges: { proofs: number; toFulfil: number; consignments: number; review: number; approvals?: number };
   children: React.ReactNode;
 }
 
@@ -35,11 +36,12 @@ export function AdminShell({ user, badges, children }: Props) {
     setOpen(false);
     setPendingHref(null);
   }, [path]);
-  const count = (b?: "orders" | "consignments") => (b === "orders" ? badges.proofs + badges.toFulfil + badges.review : b === "consignments" ? badges.consignments : 0);
+  const count = (b?: "orders" | "consignments" | "approvals") =>
+    b === "orders" ? badges.proofs + badges.toFulfil + badges.review : b === "consignments" ? badges.consignments : b === "approvals" ? badges.approvals ?? 0 : 0;
 
   const nav = (
     <nav aria-label="Admin" className="flex flex-col gap-0.5">
-      {NAV.map(({ href, label, Icon, badge }) => {
+      {NAV.filter((n) => !("ownerOnly" in n) || user.owner).map(({ href, label, Icon, badge }) => {
         const at = pendingHref ?? path;
         const active = href === "/admin" ? at === href : at.startsWith(href);
         const n = count(badge);

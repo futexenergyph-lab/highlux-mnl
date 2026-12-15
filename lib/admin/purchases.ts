@@ -77,14 +77,14 @@ export function purchaseRows(orders: OrderDetail[], opts: { from?: string; to?: 
   return rows.filter(hit).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function purchasesCsv(rows: PurchaseRow[]) {
-  const head = ["Date paid", "Order no.", "Customer", "Phone", "Email", "Brand", "Item", "Item price", "Capital", "Net profit", "Shipping fee", "Order total", "Payment", "Delivery", "Address", "Status"];
+export function purchasesCsv(rows: PurchaseRow[], withCapital = true) {
+  const head = ["Date paid", "Order no.", "Customer", "Phone", "Email", "Brand", "Item", "Item price", ...(withCapital ? ["Capital", "Net profit"] : []), "Shipping fee", "Order total", "Payment", "Delivery", "Address", "Status"];
   const cell = (v: string | number) => {
     const s = String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = rows.map((r) =>
-    [new Date(r.date).toLocaleString("en-PH", { timeZone: "Asia/Manila" }), r.orderNumber, r.customer, r.phone, r.email, r.brand, r.item, r.price, r.capital ?? "", r.profit ?? "", r.shippingFee, r.orderTotal, r.payment, r.delivery, r.address, r.status].map(cell).join(","),
+    [new Date(r.date).toLocaleString("en-PH", { timeZone: "Asia/Manila" }), r.orderNumber, r.customer, r.phone, r.email, r.brand, r.item, r.price, ...(withCapital ? [r.capital ?? "", r.profit ?? ""] : []), r.shippingFee, r.orderTotal, r.payment, r.delivery, r.address, r.status].map(cell).join(","),
   );
   return "﻿" + [head.join(","), ...lines].join("\r\n");
 }

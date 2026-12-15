@@ -102,6 +102,7 @@ export function StatusMenu({ product: p }: { product: MenuProduct }) {
     setBusy(false);
     if (res.error) return setDeleteError(res.error);
     setConfirmDelete(false);
+    if (res.pending) return done(res.pending, 4000);
     router.refresh();
   };
 

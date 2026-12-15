@@ -140,6 +140,11 @@ export class SupabaseAdminRepo implements AdminRepo {
     if (error) throw new AdminError("NOT_ALLOWED", "The Mens tab needs a one-time database update — run the Mens SQL in Supabase first.");
   }
 
+  async setPrices(id: string, price: number, compareAtPrice: number | null) {
+    const { error } = await this.db.from("products").update({ price, compare_at_price: compareAtPrice }).eq("id", id);
+    this.check(error);
+  }
+
   async setProductStatus(id: string, status: ProductStatus) {
     const { data: cur } = await this.db.from("products").select("reserved_session").eq("id", id).maybeSingle();
     if (cur?.reserved_session?.startsWith("order:")) throw new AdminError("NOT_ALLOWED", "This piece is held by an order — change it from the order instead.");

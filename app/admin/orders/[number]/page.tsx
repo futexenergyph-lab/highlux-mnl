@@ -17,9 +17,10 @@ import { OrderActions, ProofReview } from "@/components/admin/order-actions";
 export const metadata = { title: "Order" };
 
 export default async function AdminOrderPage({ params }: { params: { number: string } }) {
-  await requireStaff(`/admin/orders/${params.number}`);
+  const staff = await requireStaff(`/admin/orders/${params.number}`);
   const found = await (await getOrderRepo()).getOrder(params.number);
-  const order = found && (await withListingCapital([found]))[0];
+  // Capital / net profit: owners only.
+  const order = found && (staff.owner ? (await withListingCapital([found]))[0] : { ...found, capital: null });
   if (!order) notFound();
   const status = effectiveOrderStatus(order);
   const balance = Math.max(0, order.total - order.amountPaid);

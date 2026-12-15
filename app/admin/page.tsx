@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pendingCount } from "@/lib/admin/approvals";
 import { AlertTriangle, ArrowRight, FileCheck2, Inbox, PackageCheck } from "lucide-react";
 import { requireStaff } from "@/lib/admin/auth";
 import { getAdminRepo } from "@/lib/admin/repo";
@@ -62,8 +63,15 @@ export default async function Dashboard({ searchParams }: { searchParams: { rang
   ];
   const brandMax = Math.max(1, ...sales.topBrands.map((b) => b.revenue));
 
+  const approvals = staff.owner ? await pendingCount().catch(() => 0) : 0;
   return (
     <>
+      {approvals > 0 && (
+        <Link href="/admin/approvals" className="mb-5 flex items-center justify-between gap-3 border border-sky-500/40 bg-sky-500/10 p-3 text-sm text-sky-700">
+          <span>🔔 {approvals} change{approvals === 1 ? "" : "s"} from admins waiting for your approval</span>
+          <span className="shrink-0 text-xs font-semibold uppercase tracking-wider underline">Review</span>
+        </Link>
+      )}
       <PageHeader
         title={`Good day, ${(staff.fullName ?? "").split(" ")[0] || "team"}.`}
         description="Sales, what needs attention, and inventory at a glance."

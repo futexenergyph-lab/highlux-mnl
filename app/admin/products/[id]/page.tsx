@@ -11,7 +11,7 @@ import { customTypes } from "@/lib/catalog";
 export const metadata = { title: "Edit product" };
 
 export default async function EditProductPage({ params, searchParams }: { params: { id: string }; searchParams: { created?: string; capital?: string } }) {
-  await requireStaff(`/admin/products/${params.id}`);
+  const staff = await requireStaff(`/admin/products/${params.id}`);
   const repo = await getAdminRepo();
   const [product, brands, orders, products, costs] = await Promise.all([repo.getProduct(params.id), repo.listBrandNames(), repo.listOrders(), repo.listProducts(), repo.productCosts()]);
   if (!product) notFound();
@@ -36,7 +36,7 @@ export default async function EditProductPage({ params, searchParams }: { params
           </div>
         </div>
       )}
-      <ProductForm product={product} capital={costs.get(product.id) ?? null} brands={brands} customTypes={customTypes(products)} lockedByOrder={!!holder} />
+      <ProductForm product={product} capital={staff.owner ? costs.get(product.id) ?? null : null} showCapital={staff.owner} brands={brands} customTypes={customTypes(products)} lockedByOrder={!!holder} />
     </>
   );
 }

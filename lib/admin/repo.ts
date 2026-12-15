@@ -33,6 +33,8 @@ export interface AdminRepo {
   setProductStatus(id: string, status: ProductStatus): Promise<void>;
   /** Mens tab tick: the piece shows up when customers search "mens". */
   setForMen(id: string, value: boolean): Promise<void>;
+  /** Approved price change (owner approvals): price and was price only. */
+  setPrices(id: string, price: number, compareAtPrice: number | null): Promise<void>;
   listBrandNames(): Promise<string[]>;
   /** Capital (what a piece cost) by product id — staff only, never on the storefront. */
   productCosts(): Promise<Map<string, number>>;

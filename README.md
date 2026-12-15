@@ -73,6 +73,7 @@ See `.env.example`. Variables are grouped by the phase that first needs them.
    - `20261201000023_product_history.sql`: product history log (⋮ → Product history)
    - `20261205000024_price_range_flash_sales.sql`: Price range flash sales (categories like "₱20,000 below"; checkout charges the sale price)
    - `20261206000025_flash_item_order.sql`: arrange flash sale pieces (drag handle; Item #s follow)
+   - `20261215000026_owner_approvals.sql`: owner accounts (`profiles.is_owner`) and the Approvals list (`product_change_requests`) — non-owner admins can't see capital, and their price changes / listing deletes wait for an owner
 4. Make yourself an admin after signing up:
    ```sql
    update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'you@example.com');
