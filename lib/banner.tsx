@@ -10,6 +10,7 @@ import { site } from "@/lib/site";
 import type { Product } from "@/lib/types";
 import { formatPHP } from "@/lib/utils";
 import { modelOnly } from "@/lib/brand-options";
+import { stripBrand } from "@/lib/brandless";
 
 const W = 1080;
 const PHOTO = 1068;
@@ -118,9 +119,9 @@ export async function renderSalePriceBanner(p: Product): Promise<Buffer> {
   const photo = raw
     ? `data:image/jpeg;base64,${(await fitPhoto(raw, SQ, SQ_PHOTO)).toString("base64")}`
     : null;
-  const title = withoutBrand(p.title, p.brand);
-  const titleSize = title.length > 40 ? 24 : title.length > 32 ? 27 : 30;
-  const brandSize = p.brand.length > 22 ? 26 : 33;
+  // No brand on this banner: just the model and the was price, larger to fill the space.
+  const title = stripBrand(withoutBrand(p.title, p.brand), p.brand, p.brandSlug) || withoutBrand(p.title, p.brand);
+  const titleSize = title.length > 56 ? 27 : title.length > 40 ? 31 : title.length > 28 ? 35 : title.length > 20 ? 39 : 44;
   const price = formatPHP(p.price);
   const priceSize = Math.min(76, Math.floor(400 / (price.length * 0.64)));
   const was = p.compareAtPrice && p.compareAtPrice > p.price ? formatPHP(p.compareAtPrice) : null;
@@ -132,9 +133,8 @@ export async function renderSalePriceBanner(p: Product): Promise<Buffer> {
         </div>
         <div style={{ height: SQ_STRIP, display: "flex" }}>
           <div style={{ width: SQ_LEFT, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 30px 0 46px", background: "#f3ede1" }}>
-            <div style={{ fontSize: brandSize, fontWeight: 700, letterSpacing: 6, color: "#b3913f", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.brand}</div>
-            <div style={{ marginTop: 8, fontSize: titleSize, fontWeight: 500, color: "#1c1a17", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</div>
-            {was && <div style={{ marginTop: 8, fontSize: 23, fontWeight: 500, color: "#7a746b" }}>{`Was ${was}`}</div>}
+            <div style={{ display: "flex", fontSize: titleSize, fontWeight: 500, lineHeight: 1.18, color: "#1c1a17", maxHeight: Math.ceil(titleSize * 1.18 * 2) + 2, overflow: "hidden" }}>{title}</div>
+            {was && <div style={{ marginTop: 10, fontSize: 28, fontWeight: 500, color: "#7a746b" }}>{`Was ${was}`}</div>}
           </div>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#dcc27f", color: "#2b1a0e" }}>
             <div style={{ fontSize: 36, fontWeight: 700 }}>Sale Price</div>
