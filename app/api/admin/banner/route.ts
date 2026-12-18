@@ -4,6 +4,9 @@ import { flashWindows, liveSales, withFlashPrice } from "@/lib/flash/pricing";
 import { renderCoverSquare, renderFacebookAdBanner, renderMineStealBanner, renderSalePriceBanner, renderWasPriceBanner } from "@/lib/banner";
 import { getFlashRepo } from "@/lib/flash/repo";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

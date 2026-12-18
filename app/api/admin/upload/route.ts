@@ -3,6 +3,9 @@ import { assertStaff } from "@/lib/admin/auth";
 import { safeName, uploadPrivate, uploadPublic } from "@/lib/media";
 import { cleanImage, watermarkImage } from "@/lib/watermark";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 const MAX = 4 * 1024 * 1024;
 

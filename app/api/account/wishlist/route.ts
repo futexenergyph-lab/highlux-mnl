@@ -3,6 +3,9 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/server";
 import { getAccountRepo } from "@/lib/account/repo";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 const body = z.object({ add: z.array(z.string().uuid()).max(100).default([]), remove: z.array(z.string().uuid()).max(100).default([]) });
 
 /** Applies wishlist changes for the signed-in customer. */

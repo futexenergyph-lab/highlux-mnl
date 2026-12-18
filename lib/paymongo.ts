@@ -30,6 +30,7 @@ export interface CheckoutSessionInput {
 export async function createCheckoutSession(input: CheckoutSessionInput): Promise<{ id: string; url: string }> {
   const res = await fetch(`${API}/checkout_sessions`, {
     method: "POST",
+    signal: AbortSignal.timeout(25_000),
     headers: { Authorization: auth(), "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       data: {

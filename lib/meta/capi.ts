@@ -99,6 +99,7 @@ export async function sendCapiEvent(e: CapiEvent) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) console.error(`[capi] ${e.name} failed ${res.status}: ${(await res.text()).slice(0, 300)}`);
   } catch (err) {

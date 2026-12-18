@@ -3,6 +3,9 @@ import { getCatalog } from "@/lib/data";
 import { site } from "@/lib/site";
 import { CONDITION_LABELS, INCLUSION_LABELS, type Product } from "@/lib/types";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 export const revalidate = 3600;
 
 /** Google taxonomy paths (Meta accepts them) per category. */

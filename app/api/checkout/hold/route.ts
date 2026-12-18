@@ -3,6 +3,9 @@ import { z } from "zod";
 import { holdForCheckout } from "@/lib/orders/service";
 import { getOrCreateSessionId } from "@/lib/session";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 const body = z.object({ ids: z.array(z.string().uuid()).min(1).max(20) });
 
 /** Entering checkout: hold the bag's pieces for this browser session. */

@@ -7,6 +7,9 @@ const serif = Playfair_Display({ subsets: ["latin"], weight: ["400", "500", "600
 const sans = Montserrat({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
 const script = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-script", display: "swap" });
 
+// Every page and form action: stop after 60 s (a stuck request would otherwise be billed for up to 5 minutes).
+export const maxDuration = 60;
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: `${site.name} | Pre-Loved Luxury Bags, Watches & Jewelry Philippines`, template: `%s | ${site.name}` },

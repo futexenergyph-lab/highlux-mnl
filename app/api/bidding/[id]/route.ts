@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/server";
 import { loadPublicAuction } from "@/lib/auctions/public";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 export const dynamic = "force-dynamic";
 
 /** Live state for the bidding page (polled every few seconds). */

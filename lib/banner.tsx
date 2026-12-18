@@ -41,7 +41,7 @@ async function firstPhoto(url: string | undefined): Promise<Buffer | null> {
     return f ? Buffer.from(f.bytes) : null;
   }
   if (url.startsWith("/placeholders/")) return readFile(join(process.cwd(), "public", url)).catch(() => null);
-  const res = await fetch(url.startsWith("/") ? `${site.url}${url}` : url).catch(() => null);
+  const res = await fetch(url.startsWith("/") ? `${site.url}${url}` : url, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
   return res?.ok ? Buffer.from(await res.arrayBuffer()) : null;
 }
 

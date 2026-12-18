@@ -3,6 +3,9 @@ import { getAdminRepo } from "@/lib/admin/repo";
 import { withListingCapital } from "@/lib/admin/service";
 import { purchaseRows, purchasesCsv } from "@/lib/admin/purchases";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 export const dynamic = "force-dynamic";
 
 /** Spreadsheet (CSV) of the purchase records, honouring the page's filters. */

@@ -1,6 +1,9 @@
 import { memoryMedia, originalPathFor, readPrivate } from "@/lib/media";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 export const runtime = "nodejs";
 
 const CACHE = "public, max-age=31536000, s-maxage=31536000, immutable";
@@ -33,7 +36,7 @@ export async function GET(req: Request) {
     const f = memoryMedia().get(target.pathname.slice("/api/media/".length));
     return f ? new Response(f.bytes, { headers: { "content-type": f.type, "cache-control": CACHE } }) : new Response("Not found", { status: 404 });
   }
-  const res = await fetch(target).catch(() => null);
+  const res = await fetch(target, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
   if (!res?.ok || !res.body) return new Response("Not found", { status: 404 });
   return new Response(res.body, { headers: { "content-type": res.headers.get("content-type") ?? "image/jpeg", "cache-control": CACHE } });
 }

@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth/server";
 import { NEXT_COOKIE } from "@/lib/auth/next-cookie";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 const OTP_TYPES: EmailOtpType[] = ["email", "signup", "magiclink", "recovery", "invite", "email_change"];
 
 /**

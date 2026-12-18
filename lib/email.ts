@@ -16,6 +16,7 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(15_000),
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${site.name} <orders@highluxmnl.com>`, to, subject, html }),
     });

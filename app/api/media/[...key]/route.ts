@@ -3,6 +3,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { isPublicBucket, memoryMedia } from "@/lib/media";
 import { getStaffUser } from "@/lib/admin/auth";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 /** Serves files from the in-memory media store (only used without Supabase). Private buckets: staff only. */
 export async function GET(_req: Request, { params }: { params: { key: string[] } }) {
   if (isSupabaseConfigured()) return new NextResponse("Not found", { status: 404 });

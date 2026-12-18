@@ -3,6 +3,9 @@ import { verifyWebhookSignature } from "@/lib/paymongo";
 import { getOrderRepo } from "@/lib/orders/repo";
 import { confirmPayment } from "@/lib/orders/service";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 /**
  * PayMongo webhook. Register https://<domain>/api/webhooks/paymongo for
  * `checkout_session.payment.paid` and put its secret in PAYMONGO_WEBHOOK_SECRET.

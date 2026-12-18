@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { recordProductView } from "@/lib/product-views";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 export const dynamic = "force-dynamic";
 
 // Only real browsers run the script that calls this, so link-preview fetchers never reach it.

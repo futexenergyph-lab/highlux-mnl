@@ -7,6 +7,9 @@ import { sendEmail } from "@/lib/email";
 import { phPhone } from "@/lib/account/validation";
 import { site } from "@/lib/site";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 const MAX_PHOTOS = 8;
 const MAX_BYTES = 4 * 1024 * 1024;

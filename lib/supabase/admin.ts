@@ -9,6 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 export function createAdminClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, cache: "no-store" }) },
+    // 25 s limit: if Supabase is slow or down, fail fast instead of keeping the function (and its bill) running for minutes.
+    global: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, cache: "no-store", signal: init?.signal ?? AbortSignal.timeout(25_000) }) },
   });
 }

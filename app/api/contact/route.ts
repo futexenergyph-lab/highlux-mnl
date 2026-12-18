@@ -4,6 +4,9 @@ import { getCheckoutSettings } from "@/lib/checkout/settings";
 import { sendEmail } from "@/lib/email";
 import { site } from "@/lib/site";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 const schema = z.object({
   name: z.string().trim().min(2, "Enter your name").max(120),
   email: z.string().trim().toLowerCase().email("Enter a valid email"),

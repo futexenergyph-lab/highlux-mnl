@@ -3,6 +3,9 @@ import { renderProductCard } from "@/lib/og-product";
 import { getAuctionRepo } from "@/lib/auctions/repo";
 import { lotNumber } from "@/lib/auctions/types";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

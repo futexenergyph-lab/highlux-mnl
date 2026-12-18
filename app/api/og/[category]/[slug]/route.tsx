@@ -2,6 +2,9 @@ import { getBaseProduct, getProduct, getProductBrandless } from "@/lib/data";
 import { renderProductCard } from "@/lib/og-product";
 import type { CategorySlug } from "@/lib/types";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

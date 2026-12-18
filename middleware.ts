@@ -11,6 +11,8 @@ export async function middleware(request: NextRequest) {
   if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return response;
 
   const supabase = createServerClient(url, key, {
+    // 8 s limit: a slow Supabase must not hold up every page.
+    global: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(8_000) }) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet: { name: string; value: string; options: CookieOptions }[]) => {
@@ -20,7 +22,7 @@ export async function middleware(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  await supabase.auth.getUser().catch(() => null);
   return response;
 }
 

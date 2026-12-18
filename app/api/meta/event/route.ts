@@ -5,6 +5,9 @@ import { getCatalog } from "@/lib/data";
 import { getCurrentUser } from "@/lib/auth/server";
 import { site } from "@/lib/site";
 
+// No request may run longer than this (a stuck request would otherwise be billed for minutes).
+export const maxDuration = 60;
+
 const body = z.object({
   event: z.enum(["ViewContent", "AddToCart", "InitiateCheckout"]),
   eventId: z.string().min(8).max(80),

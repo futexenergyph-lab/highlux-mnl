@@ -9,6 +9,8 @@ export function isSupabaseConfigured() {
 export function createClient() {
   const cookieStore = cookies();
   return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    // 25 s limit so a slow Supabase can't keep a function running for minutes.
+    global: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(25_000) }) },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (toSet: { name: string; value: string; options: CookieOptions }[]) => {
