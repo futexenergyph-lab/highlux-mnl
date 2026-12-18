@@ -11,11 +11,14 @@ export const dynamic = "force-dynamic";
  * ?regular=1: the regular listing (regular price, no flash sale tag). A brand-free link draws the card without the brand.
  */
 export async function GET(req: Request, { params }: { params: { category: string; slug: string } }) {
-  const regular = new URL(req.url).searchParams.get("regular") === "1";
+  const q = new URL(req.url).searchParams;
+  const regular = q.get("regular") === "1";
   const cat = params.category as CategorySlug;
   const found = (await (regular ? getBaseProduct : getProduct)(cat, params.slug)) ?? (regular ? null : await getProductBrandless(cat, params.slug));
   if (!found) return new Response("Not found", { status: 404 });
   const res = await renderProductCard(params.category, params.slug, undefined, regular);
-  res.headers.set("cache-control", "public, max-age=600, s-maxage=600, stale-while-revalidate=86400");
+  // ?v= changes whenever the price/status changes, so a versioned picture never goes stale: keep it a year
+  // (drawn once, then served from Vercel's cache). Unversioned (catalog feed): a day.
+  res.headers.set("cache-control", q.get("v") ? "public, max-age=31536000, s-maxage=31536000, immutable" : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
   return res;
 }
