@@ -42,6 +42,9 @@ Phases 1–6 are done (catalog, shop, checkout/payments/layaway, accounts, admin
 - Pay-at-meet-up orders awaiting payment show under **Needs action**, a **Meet-ups to arrange** tab, the dashboard's Needs attention list and the Orders badge. For these, use **Record payment** to mark paid, then ⋮ → Proceed.
 - Purchase Records: available listing value per category (Luxury Bags, Watches, Jewelry, Shoes, Accessories) plus total; **Mark as returned** on Edit purchase (cancels the order, removes it from sales totals, puts the piece back on sale).
 
+**Sold photo cleanup**
+- The daily cron (`/api/cron/expire-holds`) also runs `trimSoldPhotos()` (`lib/admin/photo-cleanup.ts`): pieces sold more than 7 days ago keep only their cover photo; the other photos (rows + files in `product-media` and `product-originals`) are deleted for good. Video is untouched.
+
 **Products admin tabs**
 - Sort box (date, price, views); **Download Image Request** tab (bulk Sale/Was Price banners for ticked pieces); **Mens** tab (tick pieces → `products.for_men`; search "men/mens/men's" matches ticked pieces or whole-word "men" in the listing, never "womens").
 
