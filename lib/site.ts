@@ -23,8 +23,8 @@ export const site = {
   phone: "+63 968 477 2475",
   address: "By appointment · Quezon City, Metro Manila",
   hours: "Mon–Sat, 10:00 AM – 7:00 PM",
-  // Messenger page for inquiries (m.me/highluxtrading). Set here, not from Vercel settings, so an old saved value can't override it.
-  messenger: "highluxtrading",
+  // Messenger page for inquiries (m.me/futexauto). Set here, not from Vercel settings, so an old saved value can't override it.
+  messenger: "futexauto",
   viber: process.env.NEXT_PUBLIC_VIBER_NUMBER ?? "639684772475",
   whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "639684772475",
   instagram: process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE ?? "highluxmnl",
