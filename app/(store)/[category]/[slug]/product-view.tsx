@@ -59,7 +59,8 @@ export async function productMetadata(params: Params, regular = false): Promise<
     description,
     alternates: { canonical: productHref(p) },
     ...(regular ? { robots: { index: false } } : {}),
-    openGraph: { title: g ? `⚡ FLASH SALE · ${p.title} — Mine ${formatPHP(g.mine)}` : `${flash ? "⚡ FLASH SALE · " : ""}${p.title} — ${formatPHP(p.price)}`, description, url: hide ? `/${params.category}/${params.slug}` : regular ? `${productHref(p)}/regular` : productHref(p), type: "website", images: [image] },
+    // No og:url on purpose: with it Facebook/Messenger reuse the old saved preview even for freshly copied links (?s=…).
+    openGraph: { title: g ? `⚡ FLASH SALE · ${p.title} — Mine ${formatPHP(g.mine)}` : `${flash ? "⚡ FLASH SALE · " : ""}${p.title} — ${formatPHP(p.price)}`, description, type: "website", images: [image] },
     twitter: { card: "summary_large_image", images: [image] },
   };
 }

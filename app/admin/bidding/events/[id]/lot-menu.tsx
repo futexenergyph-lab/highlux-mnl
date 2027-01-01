@@ -3,7 +3,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Check, Loader2, MoreVertical } from "lucide-react";
-import { copyText } from "@/lib/client/clipboard";
+import { copyText, freshLinks } from "@/lib/client/clipboard";
 import { cancelAuctionAction } from "../../actions";
 
 const itemCls = "cursor-pointer px-4 py-2.5 text-sm text-cream outline-none data-[highlighted]:bg-gold/10 data-[highlighted]:text-gold-light";
@@ -27,7 +27,7 @@ export function LotMenu({ id, path, text, canRemove, productId, canRecordSale }:
     // Phones open the share sheet (Viber, Messenger…); otherwise the post is copied.
     if (navigator.share) {
       try {
-        await navigator.share({ text: full });
+        await navigator.share({ text: freshLinks(full) });
         return;
       } catch (e) {
         if ((e as Error).name === "AbortError") return;

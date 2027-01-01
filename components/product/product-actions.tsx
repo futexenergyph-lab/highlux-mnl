@@ -1,4 +1,5 @@
 "use client";
+import { freshLinks } from "@/lib/client/clipboard";
 import * as React from "react";
 import Link from "next/link";
 import { Check, MessageCircle, Share2, ShoppingBag } from "lucide-react";
@@ -94,12 +95,13 @@ export function ShareButton({ title, url }: { title: string; url: string }) {
     <button
       type="button"
       onClick={async () => {
+        const fresh = freshLinks(url);
         if (navigator.share) {
           try {
-            await navigator.share({ title, url });
+            await navigator.share({ title, url: fresh });
           } catch {}
         } else {
-          await navigator.clipboard?.writeText(url);
+          await navigator.clipboard?.writeText(fresh);
           setCopied(true);
           setTimeout(() => setCopied(false), 2500);
         }
